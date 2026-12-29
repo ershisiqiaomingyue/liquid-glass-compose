@@ -3,25 +3,28 @@
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,18 +44,26 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
 import io.github.ershisiqiaomingyue.liquidglass.core.liquidGlass
+import kotlin.jvm.JvmName
 import kotlin.math.roundToInt
 
+@Immutable
+data class GlassTabItem(
+    val id: String,
+    val label: String,
+    val icon: ImageVector? = null,
+    val badgeCount: Int = 0,
+)
+
 /**
- * Travel — segmented control whose selection travels as a physical Liquid Glass lens.
- * Directly matches screenshot 2 (`Day | Week | Month | Year`).
- * Supports tap selection and smooth horizontal drag scrubbing.
+ * Travel — segmented control with string labels (`Day | Week | Month | Year`).
  */
 @Composable
 fun GlassTabs(
@@ -61,7 +74,33 @@ fun GlassTabs(
     size: GlassSize = GlassSize.Md,
     surface: GlassSurface = GlassTheme.surface,
 ) {
-    if (options.isEmpty()) return
+    val items = remember(options) {
+        options.mapIndexed { idx, label -> GlassTabItem(id = "${idx}_$label", label = label) }
+    }
+    GlassTabs(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelectedIndexChange = onSelectedIndexChange,
+        modifier = modifier,
+        size = size,
+        surface = surface,
+    )
+}
+
+/**
+ * Travel — rich segmented control supporting icons and badge counts per tab.
+ */
+@JvmName("GlassTabsWithItems")
+@Composable
+fun GlassTabs(
+    items: List<GlassTabItem>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    size: GlassSize = GlassSize.Md,
+    surface: GlassSurface = GlassTheme.surface,
+) {
+    if (items.isEmpty()) return
     val colors = GlassTheme.colors
     val density = LocalDensity.current
 
@@ -78,7 +117,7 @@ fun GlassTabs(
 
     val targetIndex = if (isDragging) dragFraction else selectedIndex.toFloat()
     val animatedIndex by animateFloatAsState(
-        targetValue = targetIndex.coerceIn(0f, (options.size - 1).toFloat()),
+        targetValue = targetIndex.coerceIn(0f, (items.size - 1).toFloat()),
         animationSpec = GlassSprings.lensTravel(),
         label = "glassTabLensIndex",
     )
@@ -111,7 +150,7 @@ fun GlassTabs(
             )
             .padding(innerPad),
     ) {
-        val segmentWidth = maxWidth / options.size
+        val segmentWidth = maxWidth / items.size
         val segmentWidthPx = with(density) { segmentWidth.toPx() }.coerceAtLeast(1f)
         val indicatorOffset by animateDpAsState(
             targetValue = segmentWidth * animatedIndex,
@@ -119,7 +158,6 @@ fun GlassTabs(
             label = "glassTabOffset",
         )
 
-        // Travelling lens pill
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
@@ -146,36 +184,33 @@ fun GlassTabs(
                 ),
         )
 
-        // Labels + drag scrubbing overlay
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(options.size, segmentWidthPx) {
+                .pointerInput(items.size, segmentWidthPx) {
                     detectHorizontalDragGestures(
                         onDragStart = { startOffset ->
                             isDragging = true
                             dragFraction = (startOffset.x / segmentWidthPx - 0.5f)
-                                .coerceIn(0f, (options.size - 1).toFloat())
+                                .coerceIn(0f, (items.size - 1).toFloat())
                         },
                         onDragEnd = {
-                            val snapped = dragFraction.roundToInt().coerceIn(0, options.size - 1)
+                            val snapped = dragFraction.roundToInt().coerceIn(0, items.size - 1)
                             isDragging = false
                             onSelectedIndexChange(snapped)
                         },
-                        onDragCancel = {
-                            isDragging = false
-                        },
+                        onDragCancel = { isDragging = false },
                         onHorizontalDrag = { _, dragAmount ->
                             dragFraction = (dragFraction + dragAmount / segmentWidthPx)
-                                .coerceIn(-0.12f, options.size - 0.88f)
+                                .coerceIn(-0.12f, items.size - 0.88f)
                         },
                     )
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            options.forEachIndexed { index, label ->
+            items.forEachIndexed { index, item ->
                 val isSelected = index == selectedIndex
-                val segInteraction = remember(index) { MutableInteractionSource() }
+                val segInteraction = remember(item.id) { MutableInteractionSource() }
                 val segHovered by segInteraction.collectIsHoveredAsState()
                 val hoverBg by animateColorAsState(
                     targetValue = if (!isSelected && segHovered) {
@@ -206,21 +241,50 @@ fun GlassTabs(
                         .clickable(
                             interactionSource = segInteraction,
                             indication = null,
-                        ) {
-                            onSelectedIndexChange(index)
-                        },
+                        ) { onSelectedIndexChange(index) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(
-                        text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = GlassTheme.typography.label.copy(
-                            color = textColor,
-                            fontSize = size.fontSize,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (item.icon != null) {
+                            Image(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size((size.iconSize * 0.9f).coerceAtLeast(13.dp)),
+                                colorFilter = ColorFilter.tint(textColor),
+                            )
+                        }
+                        BasicText(
+                            text = item.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = GlassTheme.typography.label.copy(
+                                color = textColor,
+                                fontSize = size.fontSize,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
+                        )
+                        if (item.badgeCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .height(15.dp)
+                                    .background(colors.danger, CircleShape)
+                                    .padding(horizontal = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BasicText(
+                                    text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                                    style = GlassTheme.typography.micro.copy(
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

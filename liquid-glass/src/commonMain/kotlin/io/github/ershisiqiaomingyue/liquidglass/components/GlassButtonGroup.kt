@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +34,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
@@ -47,8 +50,6 @@ private val LocalButtonGroupContentColor = compositionLocalOf<Color?> { null }
 
 /**
  * Share — related actions housed inside ONE shared body of Liquid Glass.
- * Matches screenshot 5's `[Archive | Flag]` capsule group; nest separate groups
- * with 8.dp spacing for `[←]  [Archive | Flag]  [Clock]  [...]`.
  */
 @Composable
 fun GlassButtonGroup(
@@ -110,6 +111,9 @@ fun GlassButtonGroupItem(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     text: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    badgeCount: Int = 0,
     enabled: Boolean = true,
 ) {
     val size = LocalButtonGroupSize.current
@@ -131,7 +135,7 @@ fun GlassButtonGroupItem(
     )
 
     val itemHeight = size.height - 6.dp
-    val iconOnly = text == null && icon != null
+    val iconOnly = text == null && icon != null && leadingContent == null && trailingContent == null
 
     Box(
         modifier = modifier
@@ -155,19 +159,46 @@ fun GlassButtonGroupItem(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) {
-                Image(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(size.iconSize),
-                    colorFilter = ColorFilter.tint(fg),
-                )
+            if (leadingContent != null) {
+                leadingContent()
+            } else if (icon != null) {
+                Box {
+                    Image(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(size.iconSize),
+                        colorFilter = ColorFilter.tint(fg),
+                    )
+                    if (badgeCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 6.dp, y = (-4).dp)
+                                .height(13.dp)
+                                .background(colors.danger, CircleShape)
+                                .padding(horizontal = 3.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BasicText(
+                                text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                                style = GlassTheme.typography.micro.copy(
+                                    color = Color.White,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
+                    }
+                }
             }
             if (text != null) {
                 BasicText(
                     text = text,
                     style = GlassTheme.typography.label.copy(color = fg, fontSize = size.fontSize),
                 )
+            }
+            if (trailingContent != null) {
+                trailingContent()
             }
         }
     }

@@ -2,6 +2,7 @@
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -36,16 +38,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
@@ -64,6 +70,7 @@ fun GlassDialog(
     title: String,
     modifier: Modifier = Modifier,
     description: String? = null,
+    maxWidth: Dp = 380.dp,
     actions: @Composable (RowScope.() -> Unit)? = null,
     content: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
@@ -109,7 +116,7 @@ fun GlassDialog(
             GlassCard(
                 modifier = modifier
                     // IMPORTANT: widthIn BEFORE fillMaxWidth so the dialog stays compact on desktop!
-                    .widthIn(max = 380.dp)
+                    .widthIn(max = maxWidth)
                     .fillMaxWidth()
                     .graphicsLayer {
                         scaleX = scale
@@ -184,11 +191,40 @@ fun GlassDialogTextField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     singleLine: Boolean = true,
+    size: GlassSize = GlassSize.Lg,
+    leadingIcon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = GlassTheme.colors
     var focused by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
+
+    val fieldHeight = when (size) {
+        GlassSize.Sm -> 36.dp
+        GlassSize.Md -> 42.dp
+        GlassSize.Lg -> 48.dp
+        GlassSize.Xl -> 56.dp
+    }
+    val horizontalPad = when (size) {
+        GlassSize.Sm -> 12.dp
+        GlassSize.Md -> 14.dp
+        GlassSize.Lg -> 18.dp
+        GlassSize.Xl -> 22.dp
+    }
+    val fontSize = when (size) {
+        GlassSize.Sm -> 13.sp
+        GlassSize.Md -> 14.sp
+        GlassSize.Lg -> 15.sp
+        GlassSize.Xl -> 17.sp
+    }
+    val iconSize = when (size) {
+        GlassSize.Sm -> 15.dp
+        GlassSize.Md -> 16.dp
+        GlassSize.Lg -> 18.dp
+        GlassSize.Xl -> 20.dp
+    }
 
     val wellColor by animateColorAsState(
         targetValue = when {
@@ -208,39 +244,60 @@ fun GlassDialogTextField(
         label = "dialogInputBorder",
     )
 
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(fieldHeight)
             .clip(CircleShape)
             .background(wellColor, CircleShape)
             .border(width = 1.25.dp, color = borderColor, shape = CircleShape)
             .hoverable(interactionSource)
-            .padding(horizontal = 18.dp),
-        contentAlignment = Alignment.CenterStart,
+            .padding(
+                start = if (leadingContent != null) 8.dp else horizontalPad,
+                end = if (trailingContent != null) 8.dp else horizontalPad,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (value.isEmpty() && placeholder.isNotEmpty()) {
-            BasicText(
-                text = placeholder,
-                style = GlassTheme.typography.body.copy(
-                    color = colors.textMuted,
-                    fontSize = 15.sp,
-                ),
+        when {
+            leadingContent != null -> leadingContent()
+            leadingIcon != null -> Image(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+                colorFilter = ColorFilter.tint(colors.textMuted),
             )
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = singleLine,
-            textStyle = GlassTheme.typography.body.copy(
-                color = colors.text,
-                fontSize = 15.sp,
-            ),
-            cursorBrush = SolidColor(colors.accent),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused },
-        )
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (value.isEmpty() && placeholder.isNotEmpty()) {
+                BasicText(
+                    text = placeholder,
+                    style = GlassTheme.typography.body.copy(
+                        color = colors.textMuted,
+                        fontSize = fontSize,
+                    ),
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                textStyle = GlassTheme.typography.body.copy(
+                    color = colors.text,
+                    fontSize = fontSize,
+                ),
+                cursorBrush = SolidColor(colors.accent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused },
+            )
+        }
+        if (trailingContent != null) {
+            trailingContent()
+        }
     }
 }
 

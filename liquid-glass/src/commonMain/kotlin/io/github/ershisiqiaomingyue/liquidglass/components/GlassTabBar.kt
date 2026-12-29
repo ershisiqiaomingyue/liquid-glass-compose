@@ -45,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
@@ -63,8 +64,8 @@ data class GlassTabBarItem(
 )
 
 /**
- * Navigate — floating capsule tab bar of Liquid Glass for Ark's main 5 sections.
- * Selected item lifts into a travelling glass lens; dragging scrubs smoothly across tabs.
+ * Navigate — floating capsule tab bar with customizable [height] and optional
+ * [leadingContent] / [trailingContent] flanking slots (e.g. a floating compose or search button).
  */
 @Composable
 fun GlassTabBar(
@@ -72,6 +73,9 @@ fun GlassTabBar(
     selectedIndex: Int,
     onSelectedIndexChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    height: Dp = 64.dp,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     surface: GlassSurface = GlassTheme.surface,
     accentColor: Color = GlassTheme.colors.accentVibrant,
 ) {
@@ -99,159 +103,172 @@ fun GlassTabBar(
         label = "tabBarScale",
     )
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .graphicsLayer {
-                scaleX = barScale
-                scaleY = barScale
-            }
-            .liquidGlass(
-                shape = CircleShape,
-                surface = surface,
-                material = GlassMaterial.Clear,
-                isFloating = true,
-                isPressed = isDragging,
-            )
-            .padding(5.dp),
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val itemWidth = maxWidth / items.size
-        val itemWidthPx = with(density) { itemWidth.toPx() }.coerceAtLeast(1f)
-        val lensOffset by animateDpAsState(
-            targetValue = itemWidth * animatedIndex,
-            animationSpec = GlassSprings.lensTravel(),
-            label = "tabBarOffset",
-        )
+        if (leadingContent != null) {
+            leadingContent()
+        }
 
-        // Elevated glass lens pill
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
-                .offset(x = lensOffset)
-                .width(itemWidth)
-                .fillMaxHeight()
+                .weight(1f)
+                .height(height)
                 .graphicsLayer {
-                    scaleX = lensLift
-                    scaleY = lensLift
+                    scaleX = barScale
+                    scaleY = barScale
                 }
-                .then(
-                    if (isDragging || surface == GlassSurface.Liquid) {
-                        Modifier.liquidGlass(
-                            shape = CircleShape,
-                            surface = GlassSurface.Liquid,
-                            material = GlassMaterial.Clear,
-                            tintColor = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.42f),
-                            isPressed = isDragging,
-                        )
-                    } else {
-                        Modifier
-                            .clip(CircleShape)
-                            .background(colors.tabHighlight, CircleShape)
-                    },
-                ),
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(items.size, itemWidthPx) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { start ->
-                            isDragging = true
-                            dragFraction = (start.x / itemWidthPx - 0.5f)
-                                .coerceIn(0f, (items.size - 1).toFloat())
-                        },
-                        onDragEnd = {
-                            val targetIdx = dragFraction.roundToInt().coerceIn(0, items.size - 1)
-                            isDragging = false
-                            onSelectedIndexChange(targetIdx)
-                        },
-                        onDragCancel = { isDragging = false },
-                        onHorizontalDrag = { _, dragAmount ->
-                            dragFraction = (dragFraction + dragAmount / itemWidthPx)
-                                .coerceIn(-0.1f, items.size - 0.9f)
-                        },
-                    )
-                },
-            verticalAlignment = Alignment.CenterVertically,
+                .liquidGlass(
+                    shape = CircleShape,
+                    surface = surface,
+                    material = GlassMaterial.Clear,
+                    isFloating = true,
+                    isPressed = isDragging,
+                )
+                .padding(5.dp),
         ) {
-            items.forEachIndexed { idx, item ->
-                val selected = idx == selectedIndex
-                val tabInteraction = remember(item.id) { MutableInteractionSource() }
-                val tabHovered by tabInteraction.collectIsHoveredAsState()
-                val hoverBg by animateColorAsState(
-                    targetValue = if (!selected && tabHovered) {
-                        if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.045f)
-                    } else {
-                        Color.Transparent
-                    },
-                    animationSpec = GlassSprings.press(),
-                    label = "tabBarHoverBg",
-                )
-                val tint by animateColorAsState(
-                    targetValue = when {
-                        selected -> accentColor
-                        tabHovered -> colors.text
-                        else -> colors.textMuted
-                    },
-                    label = "tabBarTint",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(hoverBg, CircleShape)
-                        .hoverable(tabInteraction)
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .clickable(
-                            interactionSource = tabInteraction,
-                            indication = null,
-                        ) { onSelectedIndexChange(idx) },
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box {
-                        Image(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            modifier = Modifier.size(21.dp),
-                            colorFilter = ColorFilter.tint(tint),
+            val itemWidth = maxWidth / items.size
+            val itemWidthPx = with(density) { itemWidth.toPx() }.coerceAtLeast(1f)
+            val lensOffset by animateDpAsState(
+                targetValue = itemWidth * animatedIndex,
+                animationSpec = GlassSprings.lensTravel(),
+                label = "tabBarOffset",
+            )
+
+            Box(
+                modifier = Modifier
+                    .offset(x = lensOffset)
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .graphicsLayer {
+                        scaleX = lensLift
+                        scaleY = lensLift
+                    }
+                    .then(
+                        if (isDragging || surface == GlassSurface.Liquid) {
+                            Modifier.liquidGlass(
+                                shape = CircleShape,
+                                surface = GlassSurface.Liquid,
+                                material = GlassMaterial.Clear,
+                                tintColor = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.42f),
+                                isPressed = isDragging,
+                            )
+                        } else {
+                            Modifier
+                                .clip(CircleShape)
+                                .background(colors.tabHighlight, CircleShape)
+                        },
+                    ),
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(items.size, itemWidthPx) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { start ->
+                                isDragging = true
+                                dragFraction = (start.x / itemWidthPx - 0.5f)
+                                    .coerceIn(0f, (items.size - 1).toFloat())
+                            },
+                            onDragEnd = {
+                                val targetIdx = dragFraction.roundToInt().coerceIn(0, items.size - 1)
+                                isDragging = false
+                                onSelectedIndexChange(targetIdx)
+                            },
+                            onDragCancel = { isDragging = false },
+                            onHorizontalDrag = { _, dragAmount ->
+                                dragFraction = (dragFraction + dragAmount / itemWidthPx)
+                                    .coerceIn(-0.1f, items.size - 0.9f)
+                            },
                         )
-                        if (item.badgeCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 7.dp, y = (-4).dp)
-                                    .height(15.dp)
-                                    .background(colors.danger, CircleShape)
-                                    .padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                BasicText(
-                                    text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
-                                    style = GlassTheme.typography.micro.copy(
-                                        color = Color.White,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                )
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEachIndexed { idx, item ->
+                    val selected = idx == selectedIndex
+                    val tabInteraction = remember(item.id) { MutableInteractionSource() }
+                    val tabHovered by tabInteraction.collectIsHoveredAsState()
+                    val hoverBg by animateColorAsState(
+                        targetValue = if (!selected && tabHovered) {
+                            if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.045f)
+                        } else {
+                            Color.Transparent
+                        },
+                        animationSpec = GlassSprings.press(),
+                        label = "tabBarHoverBg",
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = when {
+                            selected -> accentColor
+                            tabHovered -> colors.text
+                            else -> colors.textMuted
+                        },
+                        label = "tabBarTint",
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(hoverBg, CircleShape)
+                            .hoverable(tabInteraction)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(
+                                interactionSource = tabInteraction,
+                                indication = null,
+                            ) { onSelectedIndexChange(idx) },
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box {
+                            Image(
+                                imageVector = item.icon,
+                                contentDescription = item.label,
+                                modifier = Modifier.size(21.dp),
+                                colorFilter = ColorFilter.tint(tint),
+                            )
+                            if (item.badgeCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 7.dp, y = (-4).dp)
+                                        .height(15.dp)
+                                        .background(colors.danger, CircleShape)
+                                        .padding(horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    BasicText(
+                                        text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                                        style = GlassTheme.typography.micro.copy(
+                                            color = Color.White,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    )
+                                }
                             }
                         }
+                        BasicText(
+                            text = item.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                            style = GlassTheme.typography.micro.copy(
+                                color = tint,
+                                fontSize = 10.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
+                        )
                     }
-                    BasicText(
-                        text = item.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = GlassTheme.typography.micro.copy(
-                            color = tint,
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
-                    )
                 }
             }
+        }
+
+        if (trailingContent != null) {
+            trailingContent()
         }
     }
 }

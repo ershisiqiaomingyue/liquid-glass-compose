@@ -16,7 +16,7 @@
 - **Real GPU backdrop refraction** powered by [`io.github.kyant0:backdrop`](https://github.com/Kyant0/AndroidLiquidGlass) (`2.0.2`), with automatic frosted fallback outside a `GlassBackdropHost`.
 - **Four surface presets**: `Hybrid` (default controls), `Liquid` (deep clear refraction + dispersion), `Frosted` (creamy 24dp Gaussian blur cards), and `Clear` (zero-blur lens glass), plus `Tinted` material.
 - **Full desktop & touch polish**: hover pearl sheen, hand cursor (`PointerIcon.Hand`), anisotropic jelly wobble springs (`wobbleX` / `wobbleY`), drag-to-scrub `Tabs` / `TabBar` / `Switch`, auto-dismiss `Toast` (pauses on hover).
-- **20 production-ready components** with zero heavy icon-pack bloat (`GlassIcons` built-in 1.5dp outline vectors).
+- **20 production-ready components** with full `GlassSize` / `GlassBadgeSize` scaling, flexible `leadingContent` / `trailingContent` / rich slots, and zero heavy icon-pack bloat (`GlassIcons` built-in 1.5dp outline vectors).
 - **Live Component Showcase / Debug Inspector** included in `:sample` for Android & Desktop.
 
 ## Quick Start
@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 }
 
 // build.gradle.kts
-implementation("com.github.ershisiqiaomingyue:liquid-glass-compose:v0.1.0")
+implementation("com.github.ershisiqiaomingyue:liquid-glass-compose:v0.2.0")
 ```
 
 Or via **Gradle Composite Build** (local monorepo / multi-project development):
@@ -46,7 +46,7 @@ Or via **Gradle Composite Build** (local monorepo / multi-project development):
 includeBuild("../liquid-glass-compose")
 
 // build.gradle.kts
-implementation("io.github.ershisiqiaomingyue:liquid-glass:0.1.0")
+implementation("io.github.ershisiqiaomingyue:liquid-glass:0.2.0")
 ```
 
 ### 2. Wrap your screen with `LiquidGlassTheme` + `GlassBackdropHost`
@@ -77,6 +77,25 @@ fun MyApp() {
         }
     }
 }
+```
+
+## Sizing & Slots (v0.2.0)
+
+Every control supports consistent sizing (`GlassSize.Sm` / `Md` / `Lg`, `GlassBadgeSize.Sm` / `Md` / `Lg`) and composable slots (`leadingContent`, `trailingContent`, `optionContent`, `bodyContent`, `labelContent`, `thumbContent`, `dropletContent`, and Toast action buttons) while remaining 100% backward-compatible via default parameters:
+
+```kotlin
+GlassInput(
+    value = message,
+    onValueChange = { message = it },
+    size = GlassSize.Md,
+    placeholder = "Ask AI or type a message…",
+    leadingContent = {
+        GlassIconButton(icon = GlassIcons.Plus, size = GlassSize.Sm, onClick = { /* attach */ })
+    },
+    trailingContent = {
+        GlassButton(text = "Send", size = GlassSize.Sm, material = GlassMaterial.Tinted, onClick = { /* send */ })
+    },
+)
 ```
 
 ## Component Catalog (20 Verbs)

@@ -44,9 +44,9 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
@@ -61,9 +61,9 @@ data class GlassSearchLayerItem(
 )
 
 /**
- * Find — glass search field matching screenshot 7 (`Search`).
- * When empty, optional layer chips bud off beside it as glass droplets;
- * when typing, layers melt away and matching results unfold below in a frosted glass panel.
+ * Find — glass search field with [GlassSize] scaling, optional [leadingContent] / [trailingContent]
+ * composable slots (e.g. filter, voice search, scan buttons), budding layer droplets when empty,
+ * and an unfolding results card when typing.
  */
 @Composable
 fun GlassSearch(
@@ -71,6 +71,10 @@ fun GlassSearch(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Search",
+    size: GlassSize = GlassSize.Lg,
+    clearable: Boolean = true,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     layers: List<String> = emptyList(),
     selectedLayer: String? = null,
     onLayerSelect: ((String) -> Unit)? = null,
@@ -82,6 +86,9 @@ fun GlassSearch(
     var focused by remember { mutableStateOf(false) }
     val fieldInteraction = remember { MutableInteractionSource() }
     val fieldHovered by fieldInteraction.collectIsHoveredAsState()
+
+    val startPad = if (leadingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
+    val endPad = if (trailingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -95,7 +102,7 @@ fun GlassSearch(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(size.height)
                     .hoverable(fieldInteraction)
                     .liquidGlass(
                         shape = CircleShape,
@@ -104,23 +111,31 @@ fun GlassSearch(
                         isPressed = focused,
                         isHovered = fieldHovered,
                     )
-                    .padding(horizontal = 18.dp),
+                    .padding(start = startPad, end = endPad),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Image(
-                    imageVector = GlassIcons.Search,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    colorFilter = ColorFilter.tint(colors.textMuted),
-                )
+                if (leadingContent != null) {
+                    Box(contentAlignment = Alignment.Center) {
+                        leadingContent()
+                    }
+                } else {
+                    Image(
+                        imageVector = GlassIcons.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(size.iconSize),
+                        colorFilter = ColorFilter.tint(colors.textMuted),
+                    )
+                }
+
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
                         BasicText(
                             text = placeholder,
+                            maxLines = 1,
                             style = GlassTheme.typography.body.copy(
                                 color = colors.textMuted,
-                                fontSize = 15.sp,
+                                fontSize = size.fontSize,
                             ),
                         )
                     }
@@ -130,7 +145,7 @@ fun GlassSearch(
                         singleLine = true,
                         textStyle = GlassTheme.typography.body.copy(
                             color = colors.text,
-                            fontSize = 15.sp,
+                            fontSize = size.fontSize,
                         ),
                         cursorBrush = SolidColor(colors.accent),
                         modifier = Modifier
@@ -138,8 +153,9 @@ fun GlassSearch(
                             .onFocusChanged { focused = it.isFocused },
                     )
                 }
+
                 AnimatedVisibility(
-                    visible = query.isNotEmpty(),
+                    visible = clearable && query.isNotEmpty(),
                     enter = fadeIn() + scaleIn(initialScale = 0.7f),
                     exit = fadeOut() + scaleOut(targetScale = 0.7f),
                 ) {
@@ -173,6 +189,12 @@ fun GlassSearch(
                             modifier = Modifier.size(12.dp),
                             colorFilter = ColorFilter.tint(if (clearHovered) colors.text else colors.textMuted),
                         )
+                    }
+                }
+
+                if (trailingContent != null) {
+                    Box(contentAlignment = Alignment.Center) {
+                        trailingContent()
                     }
                 }
             }

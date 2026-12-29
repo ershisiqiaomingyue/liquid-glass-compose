@@ -159,6 +159,8 @@ fun GlassPopoverAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     destructive: Boolean = false,
 ) {
     val colors = GlassTheme.colors
@@ -210,8 +212,9 @@ fun GlassPopoverAction(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (icon != null) {
-            Image(
+        when {
+            leadingContent != null -> leadingContent()
+            icon != null -> Image(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
@@ -220,11 +223,15 @@ fun GlassPopoverAction(
         }
         BasicText(
             text = label,
+            modifier = Modifier.weight(1f),
             style = GlassTheme.typography.label.copy(
                 color = fg,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
         )
+        if (trailingContent != null) {
+            trailingContent()
+        }
     }
 }

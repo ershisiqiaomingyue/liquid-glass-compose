@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
@@ -44,7 +46,11 @@ import io.github.ershisiqiaomingyue.liquidglass.core.liquidGlass
 data class GlassAccordionItem(
     val id: String,
     val title: String,
-    val content: String,
+    val content: String = "",
+    val leadingIcon: ImageVector? = null,
+    val subtitle: String? = null,
+    val badgeText: String? = null,
+    val bodyContent: (@Composable () -> Unit)? = null,
 )
 
 /**
@@ -56,9 +62,41 @@ fun GlassAccordion(
     expandedId: String?,
     onExpandedChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    size: GlassSize = GlassSize.Md,
     surface: GlassSurface = GlassTheme.surface,
 ) {
     val colors = GlassTheme.colors
+    val hPad = when (size) {
+        GlassSize.Sm -> 14.dp
+        GlassSize.Md -> 18.dp
+        GlassSize.Lg -> 20.dp
+        GlassSize.Xl -> 24.dp
+    }
+    val vPad = when (size) {
+        GlassSize.Sm -> 10.dp
+        GlassSize.Md -> 14.dp
+        GlassSize.Lg -> 16.dp
+        GlassSize.Xl -> 20.dp
+    }
+    val titleSize = when (size) {
+        GlassSize.Sm -> 13.sp
+        GlassSize.Md -> 14.sp
+        GlassSize.Lg -> 15.sp
+        GlassSize.Xl -> 17.sp
+    }
+    val bodySize = when (size) {
+        GlassSize.Sm -> 12.sp
+        GlassSize.Md -> 13.sp
+        GlassSize.Lg -> 14.sp
+        GlassSize.Xl -> 15.sp
+    }
+    val iconSize = when (size) {
+        GlassSize.Sm -> 15.dp
+        GlassSize.Md -> 17.dp
+        GlassSize.Lg -> 19.dp
+        GlassSize.Xl -> 21.dp
+    }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -93,21 +131,49 @@ fun GlassAccordion(
                         interactionSource = accInteraction,
                         indication = null,
                     ) { onExpandedChange(if (expanded) null else item.id) }
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = hPad, vertical = vPad),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicText(
-                        text = item.title,
-                        style = GlassTheme.typography.label.copy(
-                            color = colors.text,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                    )
+                    if (item.leadingIcon != null) {
+                        Image(
+                            imageVector = item.leadingIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                            colorFilter = ColorFilter.tint(if (expanded) colors.accent else colors.textMuted),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        BasicText(
+                            text = item.title,
+                            style = GlassTheme.typography.label.copy(
+                                color = colors.text,
+                                fontSize = titleSize,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                        if (item.subtitle != null) {
+                            BasicText(
+                                text = item.subtitle,
+                                style = GlassTheme.typography.caption.copy(
+                                    color = colors.textMuted,
+                                    fontSize = 11.sp,
+                                ),
+                            )
+                        }
+                    }
+                    if (item.badgeText != null) {
+                        GlassBadge(
+                            text = item.badgeText,
+                            size = GlassBadgeSize.Sm,
+                        )
+                    }
                     Image(
                         imageVector = GlassIcons.ChevronDown,
                         contentDescription = null,
@@ -123,14 +189,24 @@ fun GlassAccordion(
                     enter = expandVertically(GlassSprings.popup()) + fadeIn(GlassSprings.popup()),
                     exit = shrinkVertically(GlassSprings.popup()) + fadeOut(GlassSprings.popup()),
                 ) {
-                    BasicText(
-                        text = item.content,
-                        modifier = Modifier.padding(top = 10.dp),
-                        style = GlassTheme.typography.body.copy(
-                            color = colors.textMuted,
-                            fontSize = 13.sp,
-                        ),
-                    )
+                    if (item.bodyContent != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp),
+                        ) {
+                            item.bodyContent.invoke()
+                        }
+                    } else if (item.content.isNotEmpty()) {
+                        BasicText(
+                            text = item.content,
+                            modifier = Modifier.padding(top = 10.dp),
+                            style = GlassTheme.typography.body.copy(
+                                color = colors.textMuted,
+                                fontSize = bodySize,
+                            ),
+                        )
+                    }
                 }
             }
         }

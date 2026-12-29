@@ -56,9 +56,11 @@ import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
 data class GlassMenuItem(
     val id: String,
     val label: String,
+    val subtitle: String? = null,
     val icon: ImageVector? = null,
     val shortcut: String? = null,
     val checked: Boolean? = null,
+    val trailingContent: (@Composable () -> Unit)? = null,
     val destructive: Boolean = false,
     val dividerAfter: Boolean = false,
     val enabled: Boolean = true,
@@ -145,14 +147,22 @@ fun GlassDropdownMenu(
                                 colorFilter = ColorFilter.tint(fg),
                             )
                         }
-                        BasicText(
-                            text = item.label,
-                            style = GlassTheme.typography.body.copy(
-                                color = fg,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            BasicText(
+                                text = item.label,
+                                style = GlassTheme.typography.body.copy(
+                                    color = fg,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                            )
+                            if (item.subtitle != null) {
+                                BasicText(
+                                    text = item.subtitle,
+                                    style = GlassTheme.typography.micro.copy(color = colors.textMuted),
+                                )
+                            }
+                        }
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -163,6 +173,9 @@ fun GlassDropdownMenu(
                                 text = item.shortcut,
                                 style = GlassTheme.typography.micro.copy(color = colors.textSubtle),
                             )
+                        }
+                        if (item.trailingContent != null) {
+                            item.trailingContent()
                         }
                         if (item.checked == true) {
                             Image(
@@ -198,12 +211,24 @@ fun GlassOptionsMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     size: GlassSize = GlassSize.Md,
     surface: GlassSurface = GlassTheme.surface,
 ) {
     Box(modifier = modifier) {
         GlassButton(
             text = label,
+            leadingContent = leadingContent ?: leadingIcon?.let {
+                {
+                    Image(
+                        imageVector = it,
+                        contentDescription = null,
+                        modifier = Modifier.size(size.iconSize),
+                        colorFilter = ColorFilter.tint(GlassTheme.colors.text),
+                    )
+                }
+            },
             icon = GlassIcons.ChevronDown,
             iconPosition = GlassIconPosition.End,
             size = size,

@@ -80,6 +80,7 @@ fun GlassSlideToConfirm(
     pendingText: String = "Working…",
     successText: String = "Confirmed",
     thumbIcon: ImageVector = GlassIcons.StopSquare,
+    thumbContent: (@Composable (GlassSlideState) -> Unit)? = null,
     size: GlassSize = GlassSize.Lg,
     surface: GlassSurface = GlassTheme.surface,
     fillColor: Color = GlassTheme.colors.accentVibrant,
@@ -275,12 +276,16 @@ fun GlassSlideToConfirm(
                 GlassSlideState.Pending -> GlassIcons.Clock
                 GlassSlideState.Idle -> thumbIcon
             }
-            Image(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(if (size >= GlassSize.Lg) 20.dp else 16.dp),
-                colorFilter = ColorFilter.tint(iconTint),
-            )
+            if (thumbContent != null) {
+                thumbContent(state)
+            } else {
+                Image(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (size >= GlassSize.Lg) 20.dp else 16.dp),
+                    colorFilter = ColorFilter.tint(iconTint),
+                )
+            }
         }
     }
 }

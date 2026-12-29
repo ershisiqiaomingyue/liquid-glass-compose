@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
@@ -55,8 +58,9 @@ import io.github.ershisiqiaomingyue.liquidglass.core.liquidGlass
 import kotlin.math.roundToInt
 
 /**
- * Type — frosted Liquid Glass text field matching screenshot 7 (`Email / you@example.com`).
- * When text is entered, a clear droplet pinches off the trailing end; clearing melts it back.
+ * Type — frosted Liquid Glass text field with full [GlassSize] scaling and arbitrary
+ * [leadingContent] / [trailingContent] composable slots (e.g. attach, voice, send buttons).
+ * When text is entered and [clearable] is true, a clear droplet pinches off the trailing end.
  * Setting [errorText] shakes the field horizontally and reveals the error message underneath.
  */
 @Composable
@@ -66,11 +70,18 @@ fun GlassInput(
     modifier: Modifier = Modifier,
     label: String? = null,
     placeholder: String = "",
+    size: GlassSize = GlassSize.Lg,
     leadingIcon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    clearable: Boolean = true,
     errorText: String? = null,
     singleLine: Boolean = true,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     enabled: Boolean = true,
     surface: GlassSurface = GlassTheme.surface,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val colors = GlassTheme.colors
@@ -78,6 +89,9 @@ fun GlassInput(
     val fieldInteraction = remember { MutableInteractionSource() }
     val fieldHovered by fieldInteraction.collectIsHoveredAsState()
     val shakeOffset = remember { Animatable(0f) }
+
+    val startPad = if (leadingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
+    val endPad = if (trailingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
 
     LaunchedEffect(errorText) {
         if (!errorText.isNullOrBlank()) {
@@ -114,7 +128,7 @@ fun GlassInput(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(size.height)
                     .hoverable(fieldInteraction, enabled = enabled)
                     .liquidGlass(
                         shape = CircleShape,
@@ -124,15 +138,19 @@ fun GlassInput(
                         isHovered = fieldHovered && enabled,
                         borderAlphaMultiplier = if (!errorText.isNullOrBlank()) 1.6f else if (focused) 1.35f else 1f,
                     )
-                    .padding(horizontal = 18.dp),
+                    .padding(start = startPad, end = endPad),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (leadingIcon != null) {
+                if (leadingContent != null) {
+                    Box(contentAlignment = Alignment.Center) {
+                        leadingContent()
+                    }
+                } else if (leadingIcon != null) {
                     Image(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(size.iconSize),
                         colorFilter = ColorFilter.tint(if (focused) colors.accent else colors.textMuted),
                     )
                 }
@@ -141,9 +159,10 @@ fun GlassInput(
                     if (value.isEmpty() && placeholder.isNotEmpty()) {
                         BasicText(
                             text = placeholder,
+                            maxLines = 1,
                             style = GlassTheme.typography.body.copy(
                                 color = colors.textMuted,
-                                fontSize = 15.sp,
+                                fontSize = size.fontSize,
                             ),
                         )
                     }
@@ -152,10 +171,13 @@ fun GlassInput(
                         onValueChange = onValueChange,
                         enabled = enabled,
                         singleLine = singleLine,
+                        maxLines = maxLines,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
                         visualTransformation = visualTransformation,
                         textStyle = GlassTheme.typography.body.copy(
                             color = colors.text,
-                            fontSize = 15.sp,
+                            fontSize = size.fontSize,
                         ),
                         cursorBrush = SolidColor(colors.accent),
                         modifier = Modifier
@@ -163,11 +185,17 @@ fun GlassInput(
                             .onFocusChanged { focused = it.isFocused },
                     )
                 }
+
+                if (trailingContent != null) {
+                    Box(contentAlignment = Alignment.Center) {
+                        trailingContent()
+                    }
+                }
             }
 
             // Pinch-off clear droplet button
             AnimatedVisibility(
-                visible = value.isNotEmpty() && enabled,
+                visible = clearable && value.isNotEmpty() && enabled,
                 enter = slideInHorizontally(GlassSprings.droplet()) { -it / 2 } +
                     scaleIn(GlassSprings.droplet(), initialScale = 0.55f) +
                     fadeIn(GlassSprings.droplet()),
@@ -179,7 +207,7 @@ fun GlassInput(
                 val clearHovered by clearInteraction.collectIsHoveredAsState()
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(size.height)
                         .hoverable(clearInteraction)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .liquidGlass(
@@ -198,7 +226,7 @@ fun GlassInput(
                     Image(
                         imageVector = GlassIcons.Close,
                         contentDescription = "Clear",
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size((size.iconSize * 0.9f).coerceAtLeast(13.dp)),
                         colorFilter = ColorFilter.tint(if (clearHovered) colors.text else colors.textMuted),
                     )
                 }

@@ -60,6 +60,8 @@ fun GlassCheckbox(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
+    labelContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     variant: GlassCheckboxVariant = GlassCheckboxVariant.Square,
     size: GlassCheckboxSize = GlassCheckboxSize.Md,
     accentColor: Color = GlassTheme.colors.accent,
@@ -151,11 +153,16 @@ fun GlassCheckbox(
             }
         }
 
-        if (label != null) {
+        if (labelContent != null) {
+            labelContent()
+        } else if (label != null) {
             BasicText(
                 text = label,
                 style = GlassTheme.typography.body.copy(color = colors.text),
             )
+        }
+        if (trailingContent != null) {
+            trailingContent()
         }
     }
 }

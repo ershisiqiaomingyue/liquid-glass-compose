@@ -49,7 +49,7 @@ enum class GlassActionState { Idle, Pending, Success }
 
 /**
  * Merge — async action button whose trailing arrow floats apart as a glass droplet;
- * pressing it melts the droplet back into the body and swaps into pending/success.
+ * supports optional [leadingContent] inside the main pill and custom [dropletContent].
  */
 @Composable
 fun GlassActionButton(
@@ -60,6 +60,8 @@ fun GlassActionButton(
     pendingText: String = "Working…",
     successText: String = "Done",
     icon: ImageVector = GlassIcons.ArrowRight,
+    leadingContent: (@Composable () -> Unit)? = null,
+    dropletContent: (@Composable () -> Unit)? = null,
     material: GlassMaterial = GlassMaterial.Tinted,
     surface: GlassSurface = GlassTheme.surface,
     size: GlassSize = GlassSize.Md,
@@ -156,6 +158,8 @@ fun GlassActionButton(
                             modifier = Modifier.size(size.iconSize),
                             colorFilter = ColorFilter.tint(fg),
                         )
+                    } else if (leadingContent != null) {
+                        leadingContent()
                     }
                     BasicText(
                         text = lbl,
@@ -189,12 +193,16 @@ fun GlassActionButton(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(size.iconSize),
-                    colorFilter = ColorFilter.tint(fg),
-                )
+                if (dropletContent != null) {
+                    dropletContent()
+                } else {
+                    Image(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(size.iconSize),
+                        colorFilter = ColorFilter.tint(fg),
+                    )
+                }
             }
         }
     }

@@ -43,13 +43,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
@@ -68,6 +71,9 @@ data class GlassToastMessage(
     val kind: GlassToastKind = GlassToastKind.Info,
     /** Auto-dismiss delay in ms. Pass `<= 0L` to keep the toast visible until dismissed. */
     val durationMs: Long = 3200L,
+    val icon: ImageVector? = null,
+    val actionLabel: String? = null,
+    val onActionClick: (() -> Unit)? = null,
 )
 
 @Stable
@@ -80,8 +86,23 @@ class GlassToastState {
         description: String? = null,
         kind: GlassToastKind = GlassToastKind.Info,
         durationMs: Long = 3200L,
+        icon: ImageVector? = null,
+        actionLabel: String? = null,
+        onActionClick: (() -> Unit)? = null,
     ) {
-        messages.add(0, GlassToastMessage(nextId++, title, description, kind, durationMs))
+        messages.add(
+            0,
+            GlassToastMessage(
+                id = nextId++,
+                title = title,
+                description = description,
+                kind = kind,
+                durationMs = durationMs,
+                icon = icon,
+                actionLabel = actionLabel,
+                onActionClick = onActionClick,
+            ),
+        )
         if (messages.size > 4) {
             messages.removeAt(messages.lastIndex)
         }
@@ -107,6 +128,7 @@ fun rememberGlassToastState(): GlassToastState = remember { GlassToastState() }
 fun GlassToastHost(
     state: GlassToastState,
     modifier: Modifier = Modifier,
+    maxWidth: Dp = 380.dp,
 ) {
     val colors = GlassTheme.colors
     Column(
@@ -171,7 +193,7 @@ fun GlassToastHost(
                 ) {
                     GlassCard(
                         modifier = Modifier
-                            .widthIn(min = 260.dp, max = 380.dp)
+                            .widthIn(min = 260.dp, max = maxWidth)
                             .offset { IntOffset(swipeX.roundToInt(), 0) }
                             .hoverable(cardInteraction)
                             .pointerInput(msg.id) {
@@ -197,18 +219,27 @@ fun GlassToastHost(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(9.dp)
-                                        .background(dotColor, CircleShape),
-                                )
+                                if (msg.icon != null) {
+                                    Image(
+                                        imageVector = msg.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        colorFilter = ColorFilter.tint(dotColor),
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(9.dp)
+                                            .background(dotColor, CircleShape),
+                                    )
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     BasicText(
                                         text = msg.title,
@@ -223,6 +254,46 @@ fun GlassToastHost(
                                             style = GlassTheme.typography.caption.copy(color = colors.textMuted),
                                         )
                                     }
+                                }
+                            }
+                            if (msg.actionLabel != null && msg.onActionClick != null) {
+                                val actionInteraction = remember(msg.id) { MutableInteractionSource() }
+                                val actionHovered by actionInteraction.collectIsHoveredAsState()
+                                val actionPressed by actionInteraction.collectIsPressedAsState()
+                                val actionBg by animateColorAsState(
+                                    targetValue = when {
+                                        actionPressed -> colors.accent.copy(alpha = 0.24f)
+                                        actionHovered -> colors.accent.copy(alpha = 0.16f)
+                                        else -> colors.accent.copy(alpha = 0.10f)
+                                    },
+                                    animationSpec = GlassSprings.press(),
+                                    label = "toastActionBg",
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(actionBg, CircleShape)
+                                        .hoverable(actionInteraction)
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                        .clickable(
+                                            interactionSource = actionInteraction,
+                                            indication = null,
+                                            role = Role.Button,
+                                        ) {
+                                            msg.onActionClick.invoke()
+                                            state.dismiss(msg.id)
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    BasicText(
+                                        text = msg.actionLabel,
+                                        style = GlassTheme.typography.caption.copy(
+                                            color = colors.accent,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                    )
                                 }
                             }
                             Box(

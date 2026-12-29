@@ -15,7 +15,7 @@
 - **真实 GPU 背景折射**：基于 [`io.github.kyant0:backdrop`](https://github.com/Kyant0/AndroidLiquidGlass)（`2.0.2`），在 `GlassBackdropHost` 内实时采样、高斯模糊并折射背后内容；无宿主时自动优雅降级为高质量磨砂高光。
 - **四种玻璃材质**：`Hybrid`（控件默认）、`Liquid`（深边缘折射 + 色散）、`Frosted`（`24dp` 柔和奶油磨砂卡片）、`Clear`（零模糊透视镜），另支持 `Tinted` 彩色玻璃按钮。
 - **桌面与触控全适配**：完整 Hover 珠光配色 + `PointerIcon.Hand` 手型光标、果冻弹性 `wobbleX / wobbleY` 弹簧、支持拖拽滑选的 `Tabs` / `TabBar` / `Switch`、支持悬停暂停与自动消失的 `Toast`。
-- **20 个全套组件**：零臃肿图标包依赖（内置 `GlassIcons` 细线矢量图标），并附带独立 `:sample` **组件展示与光学 Debug 页面**。
+- **20 个全套组件**：v0.2.0 起全组件支持 `GlassSize` / `GlassBadgeSize` 尺寸缩放以及 `leadingContent` / `trailingContent` / `optionContent` / `bodyContent` / Toast Action 等任意 Composable 插槽（全部带默认值，100% 向后兼容）；零臃肿图标包依赖（内置 `GlassIcons` 细线矢量图标），并附带独立 `:sample` **组件展示与光学 Debug 页面**。
 
 ## 快速接入
 
@@ -32,7 +32,7 @@ dependencyResolutionManagement {
 }
 
 // build.gradle.kts
-implementation("com.github.ershisiqiaomingyue:liquid-glass-compose:v0.1.0")
+implementation("com.github.ershisiqiaomingyue:liquid-glass-compose:v0.2.0")
 ```
 
 ### 方式二：Gradle Composite Build（本地多项目联调）
@@ -42,7 +42,7 @@ implementation("com.github.ershisiqiaomingyue:liquid-glass-compose:v0.1.0")
 includeBuild("../liquid-glass-compose")
 
 // build.gradle.kts
-implementation("io.github.ershisiqiaomingyue:liquid-glass:0.1.0")
+implementation("io.github.ershisiqiaomingyue:liquid-glass:0.2.0")
 ```
 
 ### 最小示例

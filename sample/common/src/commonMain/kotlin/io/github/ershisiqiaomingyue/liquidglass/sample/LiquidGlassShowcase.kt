@@ -176,6 +176,7 @@ fun LiquidGlassDebugScreen(
         var searchQuery by remember { mutableStateOf("") }
         var searchLayer by remember { mutableStateOf("All") }
         var email by remember { mutableStateOf("") }
+        var chatDraft by remember { mutableStateOf("") }
         var emailError by remember { mutableStateOf<String?>(null) }
         var actionState by remember { mutableStateOf(GlassActionState.Idle) }
         LaunchedEffect(actionState) {
@@ -445,10 +446,12 @@ fun LiquidGlassDebugScreen(
                                     placeholder = "Choose a speed",
                                     selectedValue = deliverySpeed,
                                     onValueChange = { deliverySpeed = it },
+                                    size = GlassSize.Md,
+                                    leadingIcon = GlassIcons.Clock,
                                     options = listOf(
-                                        GlassSelectOption("std", "Standard · 3–5 days", group = "Regular"),
-                                        GlassSelectOption("exp", "Express · Tomorrow", group = "Fast"),
-                                        GlassSelectOption("inst", "Instant · Same hour", group = "Fast"),
+                                        GlassSelectOption("std", "Standard · 3–5 days", group = "Regular", icon = GlassIcons.Archive, subtitle = "Free economy shipping"),
+                                        GlassSelectOption("exp", "Express · Tomorrow", group = "Fast", icon = GlassIcons.Clock, subtitle = "Priority air courier"),
+                                        GlassSelectOption("inst", "Instant · Same hour", group = "Fast", icon = GlassIcons.Sparkles, subtitle = "Local rider dispatch"),
                                     ),
                                 )
                             }
@@ -516,12 +519,29 @@ fun LiquidGlassDebugScreen(
                         val sectionSearch: @Composable (Modifier) -> Unit = { mod ->
                             SectionPanel(
                                 title = "Search · Find",
-                                subtitle = "Screenshot 7 · Layer droplets bud off when empty; results unfold when typing",
+                                subtitle = "v0.2.0 · Sized field with trailing action slot + budding layer droplets",
                                 modifier = mod,
                             ) {
                                 GlassSearch(
                                     query = searchQuery,
                                     onQueryChange = { searchQuery = it },
+                                    size = GlassSize.Md,
+                                    trailingContent = {
+                                        GlassIconButton(
+                                            icon = GlassIcons.Sparkles,
+                                            size = GlassSize.Sm,
+                                            onClick = {
+                                                toastState.show(
+                                                    title = "AI Search",
+                                                    description = "Semantic mode ready",
+                                                    kind = GlassToastKind.Info,
+                                                    icon = GlassIcons.Sparkles,
+                                                    actionLabel = "Undo",
+                                                    onActionClick = { searchQuery = "" },
+                                                )
+                                            },
+                                        )
+                                    },
                                     layers = listOf("All", "Chat", "Notes", "Media"),
                                     selectedLayer = searchLayer,
                                     onLayerSelect = { searchLayer = it },
@@ -544,8 +564,8 @@ fun LiquidGlassDebugScreen(
 
                         val sectionInput: @Composable (Modifier) -> Unit = { mod ->
                             SectionPanel(
-                                title = "Input · Type",
-                                subtitle = "Screenshot 7 · Pinch-off clear droplet & shake validation + Subscribe CTA",
+                                title = "Input · Type & Slots",
+                                subtitle = "v0.2.0 · Pinch-off clear, sizes (Sm/Md/Lg) & leading/trailing button slots",
                                 modifier = mod,
                             ) {
                                 GlassInput(
@@ -556,14 +576,48 @@ fun LiquidGlassDebugScreen(
                                     },
                                     label = "Email",
                                     placeholder = "you@example.com",
+                                    size = GlassSize.Md,
                                     leadingIcon = GlassIcons.Mail,
                                     errorText = emailError,
+                                )
+                                GlassInput(
+                                    value = chatDraft,
+                                    onValueChange = { chatDraft = it },
+                                    placeholder = "Ask AI or type a message…",
+                                    size = GlassSize.Lg,
+                                    clearable = false,
+                                    leadingContent = {
+                                        GlassIconButton(
+                                            icon = GlassIcons.Plus,
+                                            size = GlassSize.Sm,
+                                            onClick = { toastState.show("Attach", "Leading slot button clicked") },
+                                        )
+                                    },
+                                    trailingContent = {
+                                        GlassButton(
+                                            text = "Send",
+                                            size = GlassSize.Sm,
+                                            material = GlassMaterial.Tinted,
+                                            tintColor = colors.accentVibrant,
+                                            onClick = {
+                                                val sent = chatDraft.ifBlank { "Hello Ark" }
+                                                chatDraft = ""
+                                                toastState.show(
+                                                    title = "Sent",
+                                                    description = sent,
+                                                    kind = GlassToastKind.Success,
+                                                    actionLabel = "Undo",
+                                                    onActionClick = { chatDraft = sent },
+                                                )
+                                            },
+                                        )
+                                    },
                                 )
                                 GlassButton(
                                     text = "Subscribe",
                                     material = GlassMaterial.Tinted,
                                     tintColor = colors.accentVibrant,
-                                    size = GlassSize.Lg,
+                                    size = GlassSize.Md,
                                     onClick = {
                                         if (!email.contains("@")) {
                                             emailError = "Please enter a valid email address"
@@ -630,8 +684,37 @@ fun LiquidGlassDebugScreen(
                                 }
                                 GlassAccordion(
                                     items = listOf(
-                                        GlassAccordionItem("a1", "GPU Backdrop Refraction", "Powered by io.github.kyant0:backdrop 2.0.2 with AGSL/SkSL lens distortion."),
-                                        GlassAccordionItem("a2", "Unified Design Tokens", "Every control shares the exact light/dark tokens and jelly spring physics."),
+                                        GlassAccordionItem(
+                                            id = "a1",
+                                            title = "GPU Backdrop Refraction",
+                                            subtitle = "backdrop 2.0.2",
+                                            leadingIcon = GlassIcons.Sparkles,
+                                            badgeText = "Live",
+                                            content = "Powered by io.github.kyant0:backdrop 2.0.2 with AGSL/SkSL lens distortion.",
+                                        ),
+                                        GlassAccordionItem(
+                                            id = "a2",
+                                            title = "Custom Slot Body",
+                                            leadingIcon = GlassIcons.Compass,
+                                            badgeText = "v0.2",
+                                            bodyContent = {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    BasicText(
+                                                        text = "Any Composable can live inside accordion items.",
+                                                        modifier = Modifier.weight(1f),
+                                                        style = GlassTheme.typography.caption.copy(color = colors.textMuted),
+                                                    )
+                                                    GlassButton(
+                                                        text = "Test",
+                                                        size = GlassSize.Sm,
+                                                        onClick = { toastState.show("Accordion", "Custom slot action clicked") },
+                                                    )
+                                                }
+                                            },
+                                        ),
                                     ),
                                     expandedId = expandedAccordion,
                                     onExpandedChange = { expandedAccordion = it },

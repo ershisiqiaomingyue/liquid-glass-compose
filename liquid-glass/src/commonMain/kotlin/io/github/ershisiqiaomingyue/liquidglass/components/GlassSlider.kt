@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
@@ -57,10 +58,13 @@ fun GlassSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    size: GlassSize = GlassSize.Md,
     label: String? = null,
     valueLabel: String? = null,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     accentColor: Color = GlassTheme.colors.accent,
     enabled: Boolean = true,
 ) {
@@ -73,27 +77,31 @@ fun GlassSlider(
     val fraction = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-5f))
         .coerceIn(0f, 1f)
 
+    val restW = when (size) { GlassSize.Sm -> 24.dp; GlassSize.Md -> 30.dp; GlassSize.Lg -> 34.dp; GlassSize.Xl -> 40.dp }
+    val restH = when (size) { GlassSize.Sm -> 16.dp; GlassSize.Md -> 20.dp; GlassSize.Lg -> 22.dp; GlassSize.Xl -> 26.dp }
+    val baseTrackH = when (size) { GlassSize.Sm -> 5.dp; GlassSize.Md -> 7.dp; GlassSize.Lg -> 8.dp; GlassSize.Xl -> 10.dp }
+
     // Rest pill -> expanded refracting lens (from `physics.ts`: pressedLens)
     val thumbWidth by animateDpAsState(
         targetValue = when {
-            isHolding -> 44.dp
-            isHovered && enabled -> 34.dp
-            else -> 30.dp
+            isHolding -> restW + 14.dp
+            isHovered && enabled -> restW + 4.dp
+            else -> restW
         },
         animationSpec = GlassSprings.press(),
         label = "sliderThumbW",
     )
     val thumbHeight by animateDpAsState(
         targetValue = when {
-            isHolding -> 28.dp
-            isHovered && enabled -> 22.dp
-            else -> 20.dp
+            isHolding -> restH + 8.dp
+            isHovered && enabled -> restH + 2.dp
+            else -> restH
         },
         animationSpec = GlassSprings.press(),
         label = "sliderThumbH",
     )
     val trackHeight by animateDpAsState(
-        targetValue = if (isHolding) 9.dp else 7.dp,
+        targetValue = if (isHolding) baseTrackH + 2.dp else baseTrackH,
         animationSpec = GlassSprings.press(),
         label = "sliderTrackH",
     )
@@ -141,11 +149,13 @@ fun GlassSlider(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (leadingIcon != null) {
+            if (leadingContent != null) {
+                leadingContent()
+            } else if (leadingIcon != null) {
                 Image(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(size.iconSize),
                     colorFilter = ColorFilter.tint(colors.textMuted),
                 )
             }
@@ -159,7 +169,7 @@ fun GlassSlider(
                     .pointerInput(enabled, valueRange) {
                         if (!enabled) return@pointerInput
                         detectTapGestures { offset ->
-                            val newFrac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                            val newFrac = (offset.x / this.size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                             onValueChange(valueRange.start + newFrac * (valueRange.endInclusive - valueRange.start))
                         }
                     }
@@ -168,13 +178,13 @@ fun GlassSlider(
                         detectHorizontalDragGestures(
                             onDragStart = { start ->
                                 isHolding = true
-                                val newFrac = (start.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                val newFrac = (start.x / this.size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                                 onValueChange(valueRange.start + newFrac * (valueRange.endInclusive - valueRange.start))
                             },
                             onDragEnd = { isHolding = false },
                             onDragCancel = { isHolding = false },
                             onHorizontalDrag = { change, _ ->
-                                val newFrac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                val newFrac = (change.position.x / this.size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                                 onValueChange(valueRange.start + newFrac * (valueRange.endInclusive - valueRange.start))
                             },
                         )
@@ -182,7 +192,7 @@ fun GlassSlider(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 val trackW = maxWidth
-                val thumbCenterX = (trackW - 30.dp) * fraction + 15.dp
+                val thumbCenterX = (trackW - restW) * fraction + restW / 2
 
                 // Base track
                 Box(
@@ -221,11 +231,13 @@ fun GlassSlider(
                 )
             }
 
-            if (trailingIcon != null) {
+            if (trailingContent != null) {
+                trailingContent()
+            } else if (trailingIcon != null) {
                 Image(
                     imageVector = trailingIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(size.iconSize),
                     colorFilter = ColorFilter.tint(colors.textMuted),
                 )
             }

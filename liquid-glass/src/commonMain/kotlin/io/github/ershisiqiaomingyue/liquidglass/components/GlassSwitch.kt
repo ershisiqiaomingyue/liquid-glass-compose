@@ -70,6 +70,8 @@ fun GlassSwitch(
     modifier: Modifier = Modifier,
     label: String? = null,
     description: String? = null,
+    labelContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
     size: GlassSwitchSize = GlassSwitchSize.Md,
     accentColor: Color = GlassTheme.colors.accent,
     enabled: Boolean = true,
@@ -261,7 +263,11 @@ fun GlassSwitch(
             )
         }
 
-        if (label != null || description != null) {
+        if (labelContent != null) {
+            Box(modifier = Modifier.weight(1f, fill = false)) {
+                labelContent()
+            }
+        } else if (label != null || description != null) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (label != null) {
                     BasicText(
@@ -283,6 +289,9 @@ fun GlassSwitch(
                     )
                 }
             }
+        }
+        if (trailingContent != null) {
+            trailingContent()
         }
     }
 }
