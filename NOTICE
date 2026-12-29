@@ -1,0 +1,15 @@
+# Third-Party Notices & Acknowledgements
+
+`liquid-glass-compose` builds on and credits the following projects:
+
+1. **Liquid Glass UI (Web/React)** — https://github.com/bilalgursen/liquid-glass
+   - License: MIT
+   - Role: Design language inspiration, surface taxonomy (`hybrid`, `liquid`, `frosted`, `clear`),
+     row-height scale, colour tokens, and spring physics constants.
+
+2. **Backdrop (Compose Multiplatform)** — https://github.com/Kyant0/AndroidLiquidGlass (`io.github.kyant0:backdrop`)
+   - License: Apache License 2.0
+   - Role: Cross-platform GPU backdrop layer sampling, Gaussian blur, color controls, and lens refraction primitives.
+
+3. **MITNC-1.1 License** — https://github.com/the-shop/mitnc
+   - Role: Source-available license text used for `liquid-glass-compose` (`LICENSE`).

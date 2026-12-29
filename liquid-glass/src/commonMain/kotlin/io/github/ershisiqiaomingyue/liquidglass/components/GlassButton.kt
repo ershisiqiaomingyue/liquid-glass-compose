@@ -1,0 +1,202 @@
+﻿package io.github.ershisiqiaomingyue.liquidglass.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
+import io.github.ershisiqiaomingyue.liquidglass.core.glassPressPhysics
+import io.github.ershisiqiaomingyue.liquidglass.core.liquidGlass
+
+enum class GlassIconPosition { Start, End }
+
+/**
+ * Press — a capsule button made of Liquid Glass.
+ * Mirrors `GlassButton` from bilalgursen/liquid-glass:
+ *  - Clear glass bends what sits behind it (Play, Remind me, circular ...)
+ *  - Tinted glass takes a custom background colour (orange Snooze, blue Subscribe)
+ *  - Anisotropic wobble press + optional gel pull along drag
+ */
+@Composable
+fun GlassButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    icon: ImageVector? = null,
+    iconPosition: GlassIconPosition = GlassIconPosition.Start,
+    material: GlassMaterial = GlassMaterial.Clear,
+    surface: GlassSurface = GlassTheme.surface,
+    size: GlassSize = GlassSize.Md,
+    tintColor: Color? = null,
+    contentColor: Color? = null,
+    enabled: Boolean = true,
+    pull: Boolean = true,
+    iconOnly: Boolean = text == null && icon != null,
+    contentPadding: PaddingValues? = null,
+) {
+    val colors = GlassTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isHovered by interactionSource.collectIsHoveredAsState()
+
+    val resolvedTint = when {
+        tintColor != null -> tintColor
+        material == GlassMaterial.Tinted -> colors.accentVibrant
+        else -> null
+    }
+    val resolvedContent = when {
+        contentColor != null -> contentColor
+        material == GlassMaterial.Tinted -> Color.White
+        else -> colors.text
+    }
+
+    val shape = CircleShape
+    val effectiveMod = if (iconOnly) {
+        modifier.size(size.height)
+    } else {
+        modifier.height(size.height)
+    }
+    val pad = contentPadding ?: if (iconOnly) {
+        PaddingValues(0.dp)
+    } else {
+        PaddingValues(horizontal = size.horizontalPadding)
+    }
+
+    Box(
+        modifier = effectiveMod
+            .alpha(if (enabled) 1f else 0.45f)
+            .hoverable(interactionSource, enabled = enabled)
+            .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
+            .glassPressPhysics(
+                isPressed = isPressed,
+                isHovered = isHovered,
+                enabled = enabled,
+                pullEnabled = pull,
+                pressScaleX = 1.05f,
+                pressScaleY = 1.035f,
+            )
+            .liquidGlass(
+                shape = shape,
+                surface = surface,
+                material = material,
+                tintColor = resolvedTint,
+                isPressed = isPressed && enabled,
+                isHovered = isHovered && enabled,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(pad),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(size.contentGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null && (iconOnly || iconPosition == GlassIconPosition.Start)) {
+                Image(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(size.iconSize),
+                    colorFilter = ColorFilter.tint(resolvedContent),
+                )
+            }
+            if (!iconOnly && text != null) {
+                AnimatedContent(
+                    targetState = text,
+                    transitionSpec = {
+                        (fadeIn(GlassSprings.press()) + scaleIn(initialScale = 0.92f)) togetherWith
+                            (fadeOut(GlassSprings.press()) + scaleOut(targetScale = 0.92f))
+                    },
+                    label = "glassButtonLabel",
+                ) { label ->
+                    BasicText(
+                        text = label,
+                        style = GlassTheme.typography.label.copy(
+                            color = resolvedContent,
+                            fontSize = size.fontSize,
+                            fontWeight = if (material == GlassMaterial.Tinted) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                    )
+                }
+            }
+            if (icon != null && !iconOnly && iconPosition == GlassIconPosition.End) {
+                Image(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(size.iconSize),
+                    colorFilter = ColorFilter.tint(resolvedContent),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Convenience icon-only circular GlassButton (matches the `...` button in screenshot 6).
+ */
+@Composable
+fun GlassIconButton(
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    material: GlassMaterial = GlassMaterial.Clear,
+    surface: GlassSurface = GlassTheme.surface,
+    size: GlassSize = GlassSize.Md,
+    tintColor: Color? = null,
+    contentColor: Color? = null,
+    enabled: Boolean = true,
+) {
+    GlassButton(
+        onClick = onClick,
+        modifier = modifier.width(size.height),
+        icon = icon,
+        material = material,
+        surface = surface,
+        size = size,
+        tintColor = tintColor,
+        contentColor = contentColor,
+        enabled = enabled,
+        iconOnly = true,
+    )
+}
