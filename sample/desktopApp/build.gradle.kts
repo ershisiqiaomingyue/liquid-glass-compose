@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -26,5 +27,25 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.ershisiqiaomingyue.liquidglass.sample.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            packageName = "LiquidGlassShowcase"
+            // MSI / DMG require major version >= 1
+            packageVersion = "1.0.0"
+            description = "Liquid Glass Compose Showcase"
+            vendor = "ershisiqiaomingyue"
+
+            windows {
+                menuGroup = "LiquidGlass"
+                perUserInstall = true
+            }
+            macOS {
+                bundleID = "io.github.ershisiqiaomingyue.liquidglass.sample"
+            }
+            linux {
+                packageName = "liquid-glass-showcase"
+            }
+        }
     }
 }

@@ -50,6 +50,16 @@ kotlin {
 }
 
 publishing {
+    repositories {
+        maven {
+            name = "GitHubPackages"
+            url = uri("https://maven.pkg.github.com/ershisiqiaomingyue/liquid-glass-compose")
+            credentials {
+                username = System.getenv("GITHUB_ACTOR") ?: findProperty("gpr.user") as String?
+                password = System.getenv("GITHUB_TOKEN") ?: findProperty("gpr.key") as String?
+            }
+        }
+    }
     publications.withType<MavenPublication>().configureEach {
         pom {
             name.set("Liquid Glass Compose")

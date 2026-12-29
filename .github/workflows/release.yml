@@ -1,0 +1,193 @@
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without leading v (e.g. 0.1.0)'
+        required: false
+        default: '0.1.0'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  package-android-and-library:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER="${{ github.event.inputs.version || '0.1.0' }}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: ${VER}"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Android APK & publish library to MavenLocal
+        run: |
+          ./gradlew :sample:androidApp:assembleDebug :liquid-glass:publishToMavenLocal \
+            -PVERSION_NAME="${{ steps.meta.outputs.version }}" --no-daemon
+
+      - name: Stage release artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp sample/androidApp/build/outputs/apk/debug/androidApp-debug.apk "dist/liquid-glass-sample-android-${{ steps.meta.outputs.version }}.apk"
+          (cd "$HOME/.m2/repository" && zip -r "$GITHUB_WORKSPACE/dist/liquid-glass-maven-bundle-${{ steps.meta.outputs.version }}.zip" io/github/ershisiqiaomingyue)
+
+      - name: Upload Android & Maven artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android-and-maven
+          path: dist/*
+          if-no-files-found: error
+
+  package-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: desktop-linux
+          - os: windows-latest
+            artifact_name: desktop-windows
+          - os: macos-latest
+            artifact_name: desktop-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew (Unix)
+        if: runner.os != 'Windows'
+        run: chmod +x gradlew
+
+      - name: Package UberJar (Unix)
+        if: runner.os != 'Windows'
+        run: ./gradlew :sample:desktopApp:packageUberJarForCurrentOS --no-daemon
+
+      - name: Package UberJar (Windows)
+        if: runner.os == 'Windows'
+        run: .\gradlew.bat :sample:desktopApp:packageUberJarForCurrentOS --no-daemon
+
+      - name: Package native distribution (Unix)
+        if: runner.os != 'Windows'
+        continue-on-error: true
+        run: ./gradlew :sample:desktopApp:packageDistributionForCurrentOS --no-daemon
+
+      - name: Package native distribution (Windows)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: .\gradlew.bat :sample:desktopApp:packageDistributionForCurrentOS --no-daemon
+
+      - name: Collect desktop artifacts (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist-desktop
+          find sample/desktopApp/build/compose/jars -maxdepth 2 -type f -name '*.jar' -exec cp {} dist-desktop/ \; || true
+          find sample/desktopApp/build/compose/binaries/main -type f \( -name '*.deb' -o -name '*.dmg' -o -name '*.pkg' -o -name '*.AppImage' \) -exec cp {} dist-desktop/ \; || true
+          ls -la dist-desktop
+
+      - name: Collect desktop artifacts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist-desktop | Out-Null
+          Get-ChildItem -Path sample/desktopApp/build/compose/jars -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue | Copy-Item -Destination dist-desktop -Force
+          Get-ChildItem -Path sample/desktopApp/build/compose/binaries/main -Include '*.msi','*.exe' -Recurse -ErrorAction SilentlyContinue | Copy-Item -Destination dist-desktop -Force
+          Get-ChildItem dist-desktop
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist-desktop/*
+          if-no-files-found: error
+
+  publish-github-packages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: package-android-and-library
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Publish library to GitHub Packages
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :liquid-glass:publishAllPublicationsToGitHubPackagesRepository \
+            -PVERSION_NAME="${{ needs.package-android-and-library.outputs.version }}" --no-daemon
+
+  create-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: [ package-android-and-library, package-desktop ]
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
