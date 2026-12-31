@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,6 +63,7 @@ internal fun GlassLensTrack(
     highlight: Color = GlassTheme.colors.tabHighlight,
     weights: List<Float>? = null,
     onReselect: ((Int) -> Unit)? = null,
+    isAction: (Int) -> Boolean = { false },
     label: @Composable (index: Int, selected: Boolean, iconPulse: Int?) -> Unit,
 ) {
     if (count < 1) return
@@ -210,18 +212,22 @@ internal fun GlassLensTrack(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(count) { index ->
+                    val source = remember { MutableInteractionSource() }
+                    val activate: () -> Unit = {
+                        clicked = index
+                        clickId++
+                        if (index != current) callback(index) else onReselect?.invoke(index)
+                    }
+                    // Android suppresses accessibility clicks on an already selected tab.
+                    val target = if (isAction(index)) {
+                        Modifier.clickable(source, null, role = Role.Button, onClick = activate)
+                    } else {
+                        Modifier.selectable(index == selected, source, null, role = Role.Tab, onClick = activate)
+                    }
                     Box(
                         Modifier.weight(stops.width(index)).fillMaxHeight()
                             .pointerHoverIcon(PointerIcon.Hand)
-                            .selectable(
-                                selected = index == selected, role = Role.Tab,
-                                interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                onClick = {
-                                    clicked = index
-                                    clickId++
-                                    if (index != current) callback(index) else onReselect?.invoke(index)
-                                },
-                            ),
+                            .then(target),
                         contentAlignment = Alignment.Center,
                     ) { label(index, index == selected, if (index == clicked) clickId else null) }
                 }

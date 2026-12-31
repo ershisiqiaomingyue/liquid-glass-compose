@@ -213,7 +213,7 @@ toast.show("Board archived", durationMs = 60_000, actionLabel = "Undo") {
 | `GlassActionButton` | Merge | Async action button with a trailing arrow droplet that melts in on press |
 | `GlassButtonGroup` | Share | Related actions sharing one unified body of Liquid Glass |
 | `GlassTabs` | Travel | Segmented control with a spring-driven sliding lens (tap & drag) |
-| `GlassTabBar` | Navigate | Floating tab bar with badges and drag scrubbing. Use `onReselect` to reopen a menu when the active tab is tapped again. |
+| `GlassTabBar` | Navigate | Floating tab bar with badges and drag scrubbing. Use `GlassTabBarItem(isAction = true, …)` with `onReselect` for a menu that stays clickable while selected. |
 | `GlassBadge` | Flow | Compact `22.dp` shimmering pill badge for single short words |
 | `GlassTag` | Label | Static inline status, e.g. `GlassTag("Active", tone = GlassTagTone.Success, showDot = true)`. Supports a leading icon, content slots and custom colors. |
 | `GlassCard` | Hold | Continuous-corner frosted/clear glass card (optional clipped aurora glow) |
@@ -223,7 +223,7 @@ toast.show("Board archived", durationMs = 60_000, actionLabel = "Undo") {
 | `GlassCheckbox` | Tick | `Square` & `Circle` checkboxes under a clear glossy cap |
 | `GlassInput` | Type | Frosted text field with pinch-off clear droplet & shake validation |
 | `GlassSearch` | Find | Search field with budding layer droplets & unfolding results card |
-| `GlassSelect` | Stretch | `48.dp` capsule select dropdown with groups & check indicators |
+| `GlassSelect` | Stretch | Grouped options and checkmarks. `Sm` and `Md` use compact rows starting at `40.dp`. Larger sizes start at `48.dp`. Rows expand for tall content. |
 | `GlassDropdownMenu` / `GlassOptionsMenu` | Open/Grow | Floating menu with icons, checks and dividers. Touch, pointer hover and keyboard focus highlight the row. Scrolling cancels the press. |
 | `GlassPopover` / `GlassPopoverAction` | Unfold | Compact anchored popover with recessed pill action buttons |
 | `GlassDialog` / `GlassDialogTextField` / `GlassDialogButton` | Rise | Frosted dialog with a `titleTrailing` slot for close controls, configurable window `properties` and equal-width actions |

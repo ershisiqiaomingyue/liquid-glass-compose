@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ImageComposeScene
@@ -186,13 +187,59 @@ class GlassMenuInteractionTest {
         } finally { scene.close() }
     }
 
+    @Test fun feedbackShapeDoesNotShrinkTheTouchArea() {
+        var clicks = 0
+        val scene = ImageComposeScene(120, 54, Density(1f)) {
+            LiquidGlassTheme(darkTheme = false) {
+                val source = remember { MutableInteractionSource() }
+                Box(Modifier.fillMaxSize().background(Color.White)
+                    .glassMenuFeedback(source, shape = RoundedCornerShape(16.dp))
+                    .clickable(source, null) { clicks++ })
+            }
+        }
+        try {
+            scene.render(0L).close()
+            scene.sendPointerEvent(PointerEventType.Press, Offset(2f, 2f), type = PointerType.Touch)
+            scene.render(8_000_000L).close()
+            scene.render(24_000_000L).use { frame ->
+                Bitmap.makeFromImage(frame).use {
+                    assertEquals(Color.White.toArgb(), it.getColor(2, 2))
+                    assertNotEquals(Color.White.toArgb(), it.getColor(50, 25))
+                }
+            }
+            scene.sendPointerEvent(PointerEventType.Release, Offset(2f, 2f), type = PointerType.Touch)
+            assertEquals(1, clicks)
+        } finally { scene.close() }
+    }
+
+    @Test fun compactSelectRemovesEmptySpaceButNeverClipsTallContent() {
+        val sizes = mutableListOf<IntSize>()
+        val scene = ImageComposeScene(180, 200, Density(1f)) {
+            Column {
+                for ((compact, height) in listOf(true to 16, false to 16, true to 56)) {
+                    Box(Modifier.onSizeChanged { sizes.add(it) }.selectOptionSpacing(compact)) {
+                        Spacer(Modifier.size(40.dp, height.dp))
+                    }
+                }
+            }
+        }
+        try {
+            scene.render(0L).close()
+            assertEquals(listOf(IntSize(58, 40), IntSize(64, 48), IntSize(58, 66)), sizes)
+        } finally { scene.close() }
+    }
+
     @Test fun selectedTabReceivesReselectWithoutASecondSelectionChange() {
+        for (isAction in listOf(false, true)) verifyReactivation(isAction)
+    }
+
+    private fun verifyReactivation(isAction: Boolean) {
         val taps = mutableListOf<Int>()
         val changes = mutableListOf<Int>()
         val scene = ImageComposeScene(200, 66, Density(1f)) {
             GlassTabBar(
                 listOf(GlassTabBarItem("home", "Home", GlassIcons.Home),
-                    GlassTabBarItem("more", "More", GlassIcons.MoreHorizontal)),
+                    GlassTabBarItem("more", "More", GlassIcons.MoreHorizontal, isAction = isAction)),
                 1, { changes.add(it) }, onReselect = { taps.add(it) },
             )
         }

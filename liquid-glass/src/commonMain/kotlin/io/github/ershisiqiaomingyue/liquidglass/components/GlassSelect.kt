@@ -88,6 +88,7 @@ fun GlassSelect(
     trailingIcon: ImageVector? = null,
 ) {
     val colors = GlassTheme.colors
+    val compact = size == GlassSize.Sm || size == GlassSize.Md
     var expanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -190,7 +191,7 @@ fun GlassSelect(
             ) {
                 val reveal = this
                 val filtered = remember(options, query) { filterGlassOptions(options, query) }
-                Column(Modifier.fillMaxWidth().padding(6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(if (compact) 4.dp else 6.dp)) {
                     if (search != null) {
                         GlassSearch(
                             query, { query = it }, placeholder = search, size = GlassSize.Md,
@@ -221,7 +222,7 @@ fun GlassSelect(
                             Row(
                                 modifier = with(reveal) { Modifier.arrive(index) }
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(if (compact) 12.dp else 16.dp))
                                     .glassMenuFeedback(optInteraction, enabled = active, selected = isSelected)
                                     .selectable(
                                         interactionSource = optInteraction,
@@ -231,10 +232,9 @@ fun GlassSelect(
                                         expanded = false
                                         onValueChange(option.value)
                                     }
-                                    .heightIn(min = 48.dp)
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    .selectOptionSpacing(compact),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
                             ) {
                                 if (optionContent != null) {
                                     Box(modifier = Modifier.weight(1f)) {
@@ -271,7 +271,7 @@ fun GlassSelect(
                                     GlassIconImage(
                                         imageVector = GlassTheme.icons.check,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(if (compact) 14.dp else 16.dp),
                                     )
                                 }
                             }
@@ -282,6 +282,11 @@ fun GlassSelect(
         }
     }
 }
+
+// A compact selector can still grow with a subtitle, a custom slot or larger system text.
+internal fun Modifier.selectOptionSpacing(compact: Boolean): Modifier =
+    if (compact) heightIn(min = 40.dp).padding(horizontal = 9.dp, vertical = 5.dp)
+    else heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 9.dp)
 
 internal fun filterGlassOptions(options: List<GlassSelectOption>, query: String): List<GlassSelectOption> {
     val key = query.trim()

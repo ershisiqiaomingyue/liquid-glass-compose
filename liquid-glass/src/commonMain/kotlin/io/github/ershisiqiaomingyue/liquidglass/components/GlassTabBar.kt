@@ -33,6 +33,8 @@ data class GlassTabBarItem(
     val label: String,
     val icon: ImageVector,
     val badgeCount: Int = 0,
+    /** A menu trigger remains an actionable button even when its indicator is selected. */
+    val isAction: Boolean = false,
 )
 
 /**
@@ -63,6 +65,7 @@ fun GlassTabBar(
         GlassLensTrack(
             items.size, selectedIndex, onSelectedIndexChange, Modifier.weight(1f),
             height, 5.dp, surface, floating = true, onReselect = onReselect,
+            isAction = { items[it].isAction },
         ) { index, selected, iconPulse ->
             val item = items[index]
             val tint by animateColorAsState(

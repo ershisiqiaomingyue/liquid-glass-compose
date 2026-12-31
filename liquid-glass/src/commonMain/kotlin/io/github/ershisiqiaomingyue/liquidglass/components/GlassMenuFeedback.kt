@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -46,6 +48,7 @@ internal fun GlassColors.menuFill(
 /**
  * Apply after clipping a menu row, before its clickable/selectable modifier.
  * Share [interactionSource] with that modifier for keyboard and focus feedback.
+ * [shape] affects the highlight only, keeping the entire row interactive.
  * This modifier never consumes a pointer or invokes an action.
  */
 @Composable
@@ -55,6 +58,7 @@ fun Modifier.glassMenuFeedback(
     selected: Boolean = false,
     destructive: Boolean = false,
     idle: Color = Color.Transparent,
+    shape: Shape = RectangleShape,
 ): Modifier {
     if (!enabled) return this
     val hovering by interactionSource.collectIsHoveredAsState()
@@ -69,7 +73,7 @@ fun Modifier.glassMenuFeedback(
         animationSpec = if (down || LocalGlassMotionScale.current <= 0f) snap() else tween(90),
         label = "menuFeedback",
     )
-    return background(fill).hoverable(interactionSource).pointerHoverIcon(PointerIcon.Hand)
+    return background(fill, shape).hoverable(interactionSource).pointerHoverIcon(PointerIcon.Hand)
         .onFocusChanged { if (!it.isFocused) touchFocus = false }
         .onPreviewKeyEvent { touchFocus = false; false }
         .pointerInput(interactionSource) {
