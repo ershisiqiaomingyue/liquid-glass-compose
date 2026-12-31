@@ -259,6 +259,16 @@ private fun Controls(notify: GlassNotifyState, toast: GlassToastState, scene: In
         GlassIconButton(GlassIcons.Plus, { notify.show("Added", icon = GlassIcons.Plus) },
             size = GlassSize.Lg, contentDescription = "Add")
     }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassTag("使用中", tone = GlassTagTone.Success, showDot = true)
+        GlassTag("本地")
+        GlassTag("已同步", tone = GlassTagTone.Accent)
+        GlassTag("待处理", tone = GlassTagTone.Warning)
+        GlassTag("失败", tone = GlassTagTone.Danger)
+    }
     GlassSelect(scenes, scene.toString(), { changeBackground(it.toInt()) }, leadingIcon = GlassIcons.Sparkles)
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {

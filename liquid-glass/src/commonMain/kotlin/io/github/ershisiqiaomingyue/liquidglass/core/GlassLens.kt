@@ -61,6 +61,7 @@ internal fun GlassLensTrack(
     floating: Boolean = false,
     highlight: Color = GlassTheme.colors.tabHighlight,
     weights: List<Float>? = null,
+    onReselect: ((Int) -> Unit)? = null,
     label: @Composable (index: Int, selected: Boolean, iconPulse: Int?) -> Unit,
 ) {
     if (count < 1) return
@@ -218,7 +219,7 @@ internal fun GlassLensTrack(
                                 onClick = {
                                     clicked = index
                                     clickId++
-                                    if (index != current) callback(index)
+                                    if (index != current) callback(index) else onReselect?.invoke(index)
                                 },
                             ),
                         contentAlignment = Alignment.Center,

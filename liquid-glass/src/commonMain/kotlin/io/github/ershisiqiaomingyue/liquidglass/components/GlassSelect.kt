@@ -1,6 +1,5 @@
 package io.github.ershisiqiaomingyue.liquidglass.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -9,7 +8,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassPopup
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +19,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -37,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -217,32 +217,22 @@ fun GlassSelect(
                             }
                             val isSelected = option.value == selectedValue
                             val optInteraction = remember(option.value) { MutableInteractionSource() }
-                            val optHovered by optInteraction.collectIsHoveredAsState()
-                            val optBg by animateColorAsState(
-                                targetValue = when {
-                                    isSelected -> colors.well
-                                    optHovered && option.enabled -> if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFF007AFF).copy(alpha = 0.08f)
-                                    else -> Color.Transparent
-                                },
-                                animationSpec = GlassSprings.press(),
-                                label = "selectOptBg",
-                            )
+                            val active = expanded && enabled && option.enabled
                             Row(
                                 modifier = with(reveal) { Modifier.arrive(index) }
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(optBg)
-                                    .hoverable(optInteraction, enabled = option.enabled)
-                                    .pointerHoverIcon(if (option.enabled) PointerIcon.Hand else PointerIcon.Default)
-                                    .clickable(
+                                    .glassMenuFeedback(optInteraction, enabled = active, selected = isSelected)
+                                    .selectable(
                                         interactionSource = optInteraction,
                                         indication = null,
-                                        enabled = expanded && enabled && option.enabled,
+                                        selected = isSelected, enabled = active, role = Role.RadioButton,
                                     ) {
                                         expanded = false
                                         onValueChange(option.value)
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    .heightIn(min = 48.dp)
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -255,7 +245,7 @@ fun GlassSelect(
                                         GlassIconImage(
                                             imageVector = option.icon,
                                             contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
+                                            modifier = Modifier.size(18.dp).alpha(if (option.enabled) 1f else .42f),
                                         )
                                     }
                                     Column(

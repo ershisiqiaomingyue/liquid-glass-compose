@@ -209,12 +209,13 @@ toast.show("Board archived", durationMs = 60_000, actionLabel = "Undo") {
 
 | Component | Verb | Description |
 | :--- | :--- | :--- |
-| `GlassButton` / `GlassIconButton` | Press | Clear & tinted capsule buttons, circular icon buttons, gel pull drag |
+| `GlassButton` / `GlassIconButton` | Press | Clear and tinted buttons. Use `framed = false` on toolbar icons to keep press feedback without a persistent rim. |
 | `GlassActionButton` | Merge | Async action button with a trailing arrow droplet that melts in on press |
 | `GlassButtonGroup` | Share | Related actions sharing one unified body of Liquid Glass |
 | `GlassTabs` | Travel | Segmented control with a spring-driven sliding lens (tap & drag) |
-| `GlassTabBar` | Navigate | Floating capsule bottom tab bar with badge support & drag scrubbing |
+| `GlassTabBar` | Navigate | Floating tab bar with badges and drag scrubbing. Use `onReselect` to reopen a menu when the active tab is tapped again. |
 | `GlassBadge` | Flow | Compact `22.dp` shimmering pill badge for single short words |
+| `GlassTag` | Label | Static inline status, e.g. `GlassTag("Active", tone = GlassTagTone.Success, showDot = true)`. Supports a leading icon, content slots and custom colors. |
 | `GlassCard` | Hold | Continuous-corner frosted/clear glass card (optional clipped aurora glow) |
 | `GlassSlideToConfirm` | Drag | Slide-to-confirm track with shimmer label, pending & success states |
 | `GlassSlider` | Slide | Range slider whose pill thumb opens into a clear refracting lens on hold |
@@ -223,9 +224,9 @@ toast.show("Board archived", durationMs = 60_000, actionLabel = "Undo") {
 | `GlassInput` | Type | Frosted text field with pinch-off clear droplet & shake validation |
 | `GlassSearch` | Find | Search field with budding layer droplets & unfolding results card |
 | `GlassSelect` | Stretch | `48.dp` capsule select dropdown with groups & check indicators |
-| `GlassDropdownMenu` / `GlassOptionsMenu` | Open/Grow | Floating frosted menu with icons, shortcuts, checks & dividers |
+| `GlassDropdownMenu` / `GlassOptionsMenu` | Open/Grow | Floating menu with icons, checks and dividers. Touch, pointer hover and keyboard focus highlight the row. Scrolling cancels the press. |
 | `GlassPopover` / `GlassPopoverAction` | Unfold | Compact anchored popover with recessed pill action buttons |
-| `GlassDialog` / `GlassDialogTextField` / `GlassDialogButton` | Rise | Modal frosted dialog with `34.dp` corners & 50/50 pill actions |
+| `GlassDialog` / `GlassDialogTextField` / `GlassDialogButton` | Rise | Frosted dialog with a `titleTrailing` slot for close controls, configurable window `properties` and equal-width actions |
 | `GlassAccordion` | Part | Stacked glass pills that expand smoothly into cards |
 | `GlassNotify` / `GlassNotifyHost` | Notify | Top messages and determinate or indeterminate tasks |
 | `GlassToast` / `GlassToastHost` | Toast | Swipeable bottom actions with hover-aware timeout |

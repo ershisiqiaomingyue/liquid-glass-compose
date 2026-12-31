@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -57,7 +58,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -91,6 +96,8 @@ fun GlassDialog(
     description: String? = null,
     maxWidth: Dp = 380.dp,
     maxHeight: Dp = 480.dp,
+    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+    titleTrailing: (@Composable () -> Unit)? = null,
     actions: @Composable (RowScope.() -> Unit)? = null,
     content: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
@@ -122,19 +129,13 @@ fun GlassDialog(
 
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = properties,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = scrimAlpha * alpha))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismissRequest,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrimAlpha * alpha))) {
+            if (properties.dismissOnClickOutside) {
+                Box(Modifier.matchParentSize().clearAndSetSemantics {}
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
+            }
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -143,12 +144,7 @@ fun GlassDialog(
                     .padding(horizontal = 24.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val effectiveMaxHeight = if (this.maxHeight <= dialogMaxHeight) {
-                    (this.maxHeight * 0.96f).coerceAtLeast(280.dp)
-                } else {
-                    minOf(this.maxHeight * 0.64f, dialogMaxHeight)
-                }
-
+                val effectiveMaxHeight = minOf(this.maxHeight * .96f, dialogMaxHeight)
                 GlassCard(
                     modifier = modifier
                         // IMPORTANT: widthIn BEFORE fillMaxWidth so the dialog stays compact on desktop!
@@ -160,21 +156,25 @@ fun GlassDialog(
                             scaleY = scale
                             this.alpha = alpha
                         }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
+                        // Hit-test the card without turning the whole form into an accessible button.
+                        .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                     surface = GlassSurface.Frosted,
                     frostAmount = 0.84f,
                     tintColor = dialogTint,
                     cornerRadius = 32.dp,
                     isFloating = true,
-                    contentPadding = PaddingValues(20.dp),
+                    contentPadding = PaddingValues(top = if (titleTrailing == null) 20.dp else 5.dp, bottom = 20.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = if (titleTrailing == null) 20.dp else 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         BasicText(
                             text = title,
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             style = GlassTheme.typography.title.copy(
                                 color = colors.text,
                                 fontSize = 18.sp,
@@ -182,16 +182,18 @@ fun GlassDialog(
                                 letterSpacing = (-0.3).sp,
                             ),
                         )
-                        if (description != null) {
-                            BasicText(
-                                text = description,
-                                style = GlassTheme.typography.body.copy(
-                                    color = colors.textMuted,
-                                    fontSize = 14.sp,
-                                    lineHeight = 20.sp,
-                                ),
-                            )
-                        }
+                        titleTrailing?.invoke()
+                    }
+                    if (description != null) {
+                        BasicText(
+                            text = description,
+                            modifier = Modifier.padding(horizontal = 20.dp).padding(top = 6.dp),
+                            style = GlassTheme.typography.body.copy(
+                                color = colors.textMuted,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                            ),
+                        )
                     }
                     if (content != null) {
                         val contentScrollState = rememberScrollState()
@@ -203,7 +205,8 @@ fun GlassDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f, fill = false)
-                                .padding(top = 14.dp)
+                                .padding(horizontal = 20.dp)
+                                .padding(top = if (titleTrailing == null || description != null) 14.dp else 3.dp)
                                 .drawWithContent {
                                     drawContent()
                                     val maxScroll = contentScrollState.maxValue.toFloat()
@@ -212,7 +215,7 @@ fun GlassDialog(
                                         val marginV = 2.dp.toPx()
                                         val trackH = (size.height - marginV * 2f).coerceAtLeast(1f)
                                         val totalH = size.height + maxScroll
-                                        val thumbH = (trackH * (size.height / totalH)).coerceIn(28.dp.toPx(), trackH)
+                                        val thumbH = (trackH * (size.height / totalH)).coerceIn(minOf(28.dp.toPx(), trackH), trackH)
                                         val fraction = (contentScrollState.value.toFloat() / maxScroll).coerceIn(0f, 1f)
                                         val barX = size.width - barWidth
                                         val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -245,7 +248,7 @@ fun GlassDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 16.dp),
+                                .padding(horizontal = 20.dp).padding(top = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             content = actions,
@@ -413,6 +416,26 @@ fun GlassDialogButton(
     primary: Boolean = false,
     destructive: Boolean = false,
     enabled: Boolean = true,
+) = GlassDialogButton(onClick, modifier, primary, destructive, enabled) { ink ->
+    BasicText(
+        text = text,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        style = GlassTheme.typography.label.copy(
+            color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+        ),
+    )
+}
+
+/** Slot form for translated, annotated or icon-bearing dialog actions. */
+@Composable
+fun GlassDialogButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    destructive: Boolean = false,
+    enabled: Boolean = true,
+    content: @Composable RowScope.(Color) -> Unit,
 ) {
     val colors = GlassTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -469,13 +492,9 @@ fun GlassDialogButton(
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
-            text = text,
-            style = GlassTheme.typography.label.copy(
-                color = fg,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) { content(fg) }
     }
 }

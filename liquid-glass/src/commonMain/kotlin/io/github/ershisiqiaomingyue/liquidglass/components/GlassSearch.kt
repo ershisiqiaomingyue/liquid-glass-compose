@@ -244,24 +244,13 @@ fun GlassSearch(
             ) {
                 results.forEach { item ->
                     val rowInteraction = remember(item.id) { MutableInteractionSource() }
-                    val rowHovered by rowInteraction.collectIsHoveredAsState()
-                    val rowBg by animateColorAsState(
-                        targetValue = if (rowHovered) {
-                            if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFF007AFF).copy(alpha = 0.08f)
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = GlassSprings.press(),
-                        label = "searchRowBg",
-                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(rowBg, RoundedCornerShape(16.dp))
-                            .hoverable(rowInteraction)
-                            .pointerHoverIcon(PointerIcon.Hand)
+                            .glassMenuFeedback(rowInteraction, enabled = onResultClick != null)
                             .clickable(
+                                enabled = onResultClick != null,
                                 interactionSource = rowInteraction,
                                 indication = null,
                             ) { onResultClick?.invoke(item) }

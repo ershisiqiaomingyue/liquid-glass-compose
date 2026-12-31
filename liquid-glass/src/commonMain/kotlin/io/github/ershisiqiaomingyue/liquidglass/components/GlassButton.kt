@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -203,14 +204,32 @@ fun GlassIconButton(
     contentColor: Color? = null,
     enabled: Boolean = true,
     contentDescription: String? = null,
+    framed: Boolean = true,
     iconContent: (@Composable () -> Unit)? = null,
 ) {
     require(icon != null || iconContent != null) { "Provide an icon or iconContent" }
+    val labeled = modifier.semantics { contentDescription?.let { this.contentDescription = it } }
+    if (!framed) {
+        val source = remember { MutableInteractionSource() }
+        val pulse = rememberGlassIconPulse(if (iconContent == null) icon else null)
+        Box(
+            labeled.size(size.height).alpha(if (enabled) 1f else .45f)
+                .clip(CircleShape)
+                .glassMenuFeedback(source, enabled)
+                .clickable(source, indication = null, enabled = enabled, role = Role.Button) {
+                    pulse?.play()
+                    onClick()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (iconContent != null) iconContent()
+            else GlassIconImage(requireNotNull(icon), null, Modifier.size(size.iconSize), animationKey = pulse?.key)
+        }
+        return
+    }
     GlassButton(
         onClick = onClick,
-        modifier = modifier.width(size.height).semantics {
-            contentDescription?.let { this.contentDescription = it }
-        },
+        modifier = labeled.width(size.height),
         icon = if (iconContent == null) icon else null,
         leadingContent = iconContent,
         material = material,

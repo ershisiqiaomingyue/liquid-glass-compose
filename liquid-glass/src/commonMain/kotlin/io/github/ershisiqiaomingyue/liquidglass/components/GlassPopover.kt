@@ -1,10 +1,7 @@
 package io.github.ershisiqiaomingyue.liquidglass.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,8 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -63,15 +58,10 @@ fun GlassPopover(
 ) {
     val colors = GlassTheme.colors
     val gap = with(LocalDensity.current) { offset.y.toDp().coerceAtLeast(0.dp) }
-    val horizontal = when (alignment) {
-        Alignment.TopEnd, Alignment.CenterEnd, Alignment.BottomEnd -> 1f
-        Alignment.TopCenter, Alignment.Center, Alignment.BottomCenter -> .5f
-        else -> 0f
-    }
     GlassPopup(
         expanded, onDismissRequest, width, modifier, gap = gap,
-        xOffset = offset.x, align = horizontal, radius = 28.dp, maxHeight = 420.dp,
-        preferAbove = alignment == Alignment.TopStart || alignment == Alignment.TopCenter || alignment == Alignment.TopEnd,
+        xOffset = offset.x, align = alignment.popupAnchor(), radius = 28.dp, maxHeight = 420.dp,
+        preferAbove = alignment.opensUp(),
     ) {
         // Keep the rounded ends clear even when the body needs to scroll above the IME.
         Column(
@@ -136,17 +126,7 @@ fun GlassPopoverAction(
     val hovered by interactionSource.collectIsHoveredAsState()
     val pressed by interactionSource.collectIsPressedAsState()
 
-    val bg by animateColorAsState(
-        targetValue = when {
-            destructive && pressed -> colors.danger.copy(alpha = 0.22f)
-            destructive && hovered -> colors.danger.copy(alpha = 0.14f)
-            pressed -> if (colors.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.13f)
-            hovered -> if (colors.isDark) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.105f)
-            else -> if (colors.isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.065f)
-        },
-        animationSpec = GlassSprings.press(),
-        label = "popoverActionBg",
-    )
+    val idle = if (colors.isDark) Color.White.copy(alpha = .09f) else Color.Black.copy(alpha = .065f)
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.97f
@@ -167,9 +147,7 @@ fun GlassPopoverAction(
                 scaleY = scale
             }
             .clip(CircleShape)
-            .background(bg, CircleShape)
-            .hoverable(interactionSource)
-            .pointerHoverIcon(PointerIcon.Hand)
+            .glassMenuFeedback(interactionSource, destructive = destructive, idle = idle)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

@@ -53,6 +53,7 @@ internal fun GlassPopup(
     radius: Dp = 24.dp,
     maxHeight: Dp = 300.dp,
     grow: Boolean = false,
+    properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable PopupReveal.() -> Unit,
 ) {
     val time = remember { Animatable(0f) }
@@ -99,7 +100,7 @@ internal fun GlassPopup(
     val tint = if (dark) Color(0xFF28282C) else Color(0xFFFAFAFC)
     Popup(
         popupPositionProvider = position, onDismissRequest = { if (expanded) dismiss() },
-        properties = PopupProperties(focusable = true),
+        properties = properties,
     ) {
         val at = placement.value
         val up = at?.above ?: preferAbove

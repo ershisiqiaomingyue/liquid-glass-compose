@@ -124,7 +124,11 @@ GlassIconTheme(
 
 | 组件 | 尺寸 | 自定义内容 |
 | --- | --- | --- |
-| `GlassButton`、`GlassIconButton` | `GlassSize` | 普通按钮支持 `iconPosition`、首尾插槽或整体 `content`。图标按钮用 `contentDescription` 标注操作。 |
+| `GlassButton`、`GlassIconButton` | `GlassSize` | 普通按钮支持 `iconPosition`、首尾插槽或整体 `content`。图标按钮用 `contentDescription` 标注操作，工具栏可用 `framed = false` 去掉常驻外框。 |
+| `GlassDialog` | 自适应 | `titleTrailing` 放关闭按钮，`properties` 保留窗口策略。操作区可放等宽的 `GlassDialogButton`。 |
+| `GlassTag` | `GlassBadgeSize` | 用 `GlassTag("使用中", tone = GlassTagTone.Success, showDot = true)` 展示状态。支持中性、强调、成功、警告和危险五种配色，支持图标与首尾插槽。 |
+| `GlassDropdownMenu`、`GlassSelect` | 菜单行至少 48 dp | 按下、悬停和键盘聚焦都有底色。滚动取消按压，禁用项无反馈。自定义菜单行可复用 `Modifier.glassMenuFeedback`。 |
+| `GlassTabBar` | `height` | 再次点击已选导航项触发 `onReselect`，可用来重新打开菜单。 |
 | `GlassInput`、`GlassSearch`、`GlassSelect` | `GlassSize` | `leadingIcon`、`trailingIcon` 放装饰图标。同侧有 `leadingContent` 或 `trailingContent` 时优先显示插槽。选择框保留下拉箭头。 |
 | `GlassNotify`、`GlassToast` | `GlassSize` | 首尾图标和插槽、`content` 正文、`action` 操作。传入 `onDismiss` 显示关闭按钮，点击区域为 48 dp。 |
 | `GlassCheckbox`、`GlassSwitch`、`GlassSlider` | `GlassSize` | 复选框与开关提供标签和尾部插槽，滑块提供首尾插槽。 |

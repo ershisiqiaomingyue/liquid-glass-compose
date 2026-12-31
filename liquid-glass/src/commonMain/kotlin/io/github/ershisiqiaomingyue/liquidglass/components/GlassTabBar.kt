@@ -50,6 +50,7 @@ fun GlassTabBar(
     trailingContent: (@Composable () -> Unit)? = null,
     surface: GlassSurface = GlassTheme.surface,
     accentColor: Color = GlassTheme.colors.accentVibrant,
+    onReselect: ((Int) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val colors = GlassTheme.colors
@@ -61,7 +62,7 @@ fun GlassTabBar(
         leadingContent?.invoke()
         GlassLensTrack(
             items.size, selectedIndex, onSelectedIndexChange, Modifier.weight(1f),
-            height, 5.dp, surface, floating = true,
+            height, 5.dp, surface, floating = true, onReselect = onReselect,
         ) { index, selected, iconPulse ->
             val item = items[index]
             val tint by animateColorAsState(

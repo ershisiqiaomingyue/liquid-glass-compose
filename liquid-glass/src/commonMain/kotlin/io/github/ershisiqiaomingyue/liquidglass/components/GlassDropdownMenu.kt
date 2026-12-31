@@ -1,33 +1,32 @@
 package io.github.ershisiqiaomingyue.liquidglass.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -38,7 +37,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalDensity
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassPopup
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
 
@@ -73,6 +71,43 @@ fun GlassDropdownMenu(
 }
 
 /** An in-place menu. Unlike the detached dropdown this grows from the trigger bounds. */
+/**
+ * Custom menu body, e.g. a search field followed by a paged list. For a LazyColumn
+ * set [scrollable] to false so that the list receives a finite height.
+ */
+@Composable
+fun GlassDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    menuWidth: Dp = 220.dp,
+    maxHeight: Dp = 380.dp,
+    offset: IntOffset = with(LocalDensity.current) { IntOffset(0, 5.dp.roundToPx()) },
+    alignment: Alignment = Alignment.BottomEnd,
+    properties: PopupProperties = PopupProperties(focusable = true),
+    scrollable: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val gap = with(LocalDensity.current) { offset.y.toDp().coerceAtLeast(0.dp) }
+    GlassPopup(
+        expanded, onDismissRequest, menuWidth, modifier,
+        gap = gap, xOffset = offset.x, radius = 22.dp, maxHeight = maxHeight,
+        align = alignment.popupAnchor(), preferAbove = alignment.opensUp(), properties = properties,
+    ) {
+        val scroll = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        Column(Modifier.fillMaxWidth().arrive(0).then(scroll).padding(vertical = 6.dp), content = content)
+    }
+}
+
+internal fun Alignment.popupAnchor(): Float = when (this) {
+    Alignment.TopEnd, Alignment.CenterEnd, Alignment.BottomEnd -> 1f
+    Alignment.TopCenter, Alignment.Center, Alignment.BottomCenter -> .5f
+    else -> 0f
+}
+
+internal fun Alignment.opensUp() =
+    this == Alignment.TopStart || this == Alignment.TopCenter || this == Alignment.TopEnd
+
 @Composable
 fun GlassMenu(
     expanded: Boolean,
@@ -104,33 +139,24 @@ private fun PopupMenuItems(
                     else -> colors.text
                 }
                 val itemInteraction = remember(item.id) { MutableInteractionSource() }
-                val itemHovered by itemInteraction.collectIsHoveredAsState()
-                val rowBg by animateColorAsState(
-                    targetValue = when {
-                        !item.enabled || !itemHovered -> Color.Transparent
-                        item.destructive -> colors.danger.copy(alpha = 0.12f)
-                        colors.isDark -> Color.White.copy(alpha = 0.10f)
-                        else -> Color(0xFF007AFF).copy(alpha = 0.08f)
-                    },
-                    animationSpec = GlassSprings.press(),
-                    label = "menuItemBg",
-                )
+                val active = expanded && item.enabled
                 Row(
                     modifier = with(reveal) { Modifier.arrive(index) }
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(15.dp))
-                        .background(rowBg, RoundedCornerShape(15.dp))
-                        .hoverable(itemInteraction, enabled = item.enabled)
-                        .pointerHoverIcon(if (item.enabled) PointerIcon.Hand else PointerIcon.Default)
+                        .glassMenuFeedback(itemInteraction, enabled = active,
+                            selected = item.checked == true, destructive = item.destructive)
+                        .semantics { item.checked?.let { selected = it } }
                         .clickable(
                             interactionSource = itemInteraction,
                             indication = null,
-                            enabled = expanded && item.enabled,
+                            enabled = active, role = Role.Button,
                         ) {
                             item.onClick()
                             onDismissRequest()
                         }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -143,7 +169,7 @@ private fun PopupMenuItems(
                             GlassIconImage(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(19.dp).alpha(if (item.enabled) 1f else .42f),
                             )
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -152,7 +178,7 @@ private fun PopupMenuItems(
                                 style = GlassTheme.typography.body.copy(
                                     color = fg,
                                     fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = if (item.checked == true) FontWeight.SemiBold else FontWeight.Medium,
                                 ),
                             )
                             if (item.subtitle != null) {
@@ -180,7 +206,7 @@ private fun PopupMenuItems(
                             GlassIconImage(
                                 imageVector = GlassTheme.icons.check,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(16.dp).alpha(if (item.enabled) 1f else .42f),
                             )
                         }
                     }
