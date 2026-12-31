@@ -112,7 +112,7 @@ data class GlassColors(
 
         val Dark = GlassColors(
             isDark = true,
-            pageBg = Color(0xFF08090A),
+            pageBg = Color(0xFF121315),
             surface = Color(0xFF17181C),
             panelBg = Color(0xFF141518),
             panelBorder = Color(0x18FFFFFF),
@@ -132,7 +132,7 @@ data class GlassColors(
             well = Color(0x10FFFFFF),
             hairline = Color(0x28FFFFFF),
             gridLine = Color(0x14FFFFFF),
-            tabHighlight = Color(0x57000000),
+            tabHighlight = Color(0x5C000000),
             highlightTop = Color.White.copy(alpha = 0.42f),
             highlightBottom = Color.White.copy(alpha = 0.08f),
             shadowColor = Color.Black.copy(alpha = 0.42f),
@@ -183,12 +183,14 @@ object GlassSprings {
 
     /** Travelling lens across Tabs / TabBar. */
     fun <T> lensTravel(): SpringSpec<T> = spring(dampingRatio = 0.68f, stiffness = 320f)
+    fun <T> lensDrag(): SpringSpec<T> = spring(dampingRatio = 0.999f, stiffness = 1600f)
 
     /** Menu / Popover / Dialog elastic reveal. */
-    fun <T> popup(): SpringSpec<T> = spring(dampingRatio = 0.72f, stiffness = 380f)
+    fun <T> popup(): SpringSpec<T> = spring(dampingRatio = 0.82f, stiffness = 960f)
 
     /** Smooth gentle settle for slide-to-confirm track and droplets. */
-    fun <T> droplet(): SpringSpec<T> = spring(dampingRatio = 0.56f, stiffness = 290f)
+    fun <T> droplet(): SpringSpec<T> = spring(dampingRatio = 0.72f, stiffness = 25f)
+    fun <T> dropletIn(): SpringSpec<T> = spring(dampingRatio = 0.7f, stiffness = 169f)
 }
 
 @Immutable

@@ -1,4 +1,4 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -36,7 +34,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
@@ -59,7 +56,7 @@ fun GlassActionButton(
     modifier: Modifier = Modifier,
     pendingText: String = "Working…",
     successText: String = "Done",
-    icon: ImageVector = GlassIcons.ArrowRight,
+    icon: ImageVector = GlassTheme.icons.action,
     leadingContent: (@Composable () -> Unit)? = null,
     dropletContent: (@Composable () -> Unit)? = null,
     material: GlassMaterial = GlassMaterial.Tinted,
@@ -70,6 +67,7 @@ fun GlassActionButton(
 ) {
     val colors = GlassTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
+    val iconPulse = rememberGlassIconPulse(icon)
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
 
@@ -118,7 +116,10 @@ fun GlassActionButton(
                 indication = null,
                 enabled = enabled && state == GlassActionState.Idle,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    iconPulse?.play()
+                    onClick()
+                },
             ),
         horizontalArrangement = Arrangement.spacedBy(dropletGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -152,11 +153,11 @@ fun GlassActionButton(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (st == GlassActionState.Success) {
-                        Image(
-                            imageVector = GlassIcons.Check,
+                        GlassIconImage(
+                            imageVector = GlassTheme.icons.check,
                             contentDescription = null,
                             modifier = Modifier.size(size.iconSize),
-                            colorFilter = ColorFilter.tint(fg),
+                            onSolid = fg == Color.White,
                         )
                     } else if (leadingContent != null) {
                         leadingContent()
@@ -196,11 +197,12 @@ fun GlassActionButton(
                 if (dropletContent != null) {
                     dropletContent()
                 } else {
-                    Image(
+                    GlassIconImage(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(fg),
+                        animationKey = iconPulse?.key,
+                        onSolid = fg == Color.White,
                     )
                 }
             }

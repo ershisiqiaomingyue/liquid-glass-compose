@@ -11,6 +11,6 @@ fun main() = application {
         title = "Liquid Glass Compose — Showcase",
         state = rememberWindowState(width = 1160.dp, height = 860.dp),
     ) {
-        LiquidGlassDebugScreen()
+        LiquidGlassGalleryScreen()
     }
 }

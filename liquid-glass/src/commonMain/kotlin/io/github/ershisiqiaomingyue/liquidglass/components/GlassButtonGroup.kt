@@ -1,7 +1,6 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -20,16 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -118,6 +116,7 @@ fun GlassButtonGroupItem(
 ) {
     val size = LocalButtonGroupSize.current
     val fg = LocalButtonGroupContentColor.current ?: GlassTheme.colors.text
+    val iconPulse = rememberGlassIconPulse(if (leadingContent == null) icon else null)
     val colors = GlassTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -151,7 +150,10 @@ fun GlassButtonGroupItem(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    iconPulse?.play()
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -163,11 +165,12 @@ fun GlassButtonGroupItem(
                 leadingContent()
             } else if (icon != null) {
                 Box {
-                    Image(
+                    GlassIconImage(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(fg),
+                        animationKey = iconPulse?.key,
+                        onSolid = fg == Color.White,
                     )
                     if (badgeCount > 0) {
                         Box(

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Liquid Glass Compose"
+  short_description: "为 Android 和桌面 Compose 项目接入液态玻璃组件、图标与通知"
+  default_prompt: "使用 $liquid-glass-compose 把当前设置页的选择器、开关和操作提示换成库里的组件，保留现有布局和业务逻辑。"

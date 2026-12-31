@@ -1,8 +1,7 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -12,7 +11,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,17 +20,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -43,10 +36,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassPopup
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
 
 /**
@@ -63,53 +57,27 @@ fun GlassPopover(
     title: String? = null,
     description: String? = null,
     width: Dp = 288.dp,
-    offset: IntOffset = IntOffset(0, 12),
+    offset: IntOffset = with(LocalDensity.current) { IntOffset(0, 12.dp.roundToPx()) },
     alignment: Alignment = Alignment.BottomStart,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!expanded) return
     val colors = GlassTheme.colors
-    var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
-
-    val scale by animateFloatAsState(
-        targetValue = if (entered) 1f else 0.86f,
-        animationSpec = GlassSprings.popup(),
-        label = "popoverScale",
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (entered) 1f else 0f,
-        animationSpec = GlassSprings.press(),
-        label = "popoverAlpha",
-    )
-
-    val tint = if (colors.isDark) {
-        Color(0xFF222429).copy(alpha = 0.94f)
-    } else {
-        Color(0xFFFDFDFE).copy(alpha = 0.95f)
+    val gap = with(LocalDensity.current) { offset.y.toDp().coerceAtLeast(0.dp) }
+    val horizontal = when (alignment) {
+        Alignment.TopEnd, Alignment.CenterEnd, Alignment.BottomEnd -> 1f
+        Alignment.TopCenter, Alignment.Center, Alignment.BottomCenter -> .5f
+        else -> 0f
     }
-
-    Popup(
-        alignment = alignment,
-        offset = offset,
-        onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true),
+    GlassPopup(
+        expanded, onDismissRequest, width, modifier, gap = gap,
+        xOffset = offset.x, align = horizontal, radius = 28.dp, maxHeight = 420.dp,
+        preferAbove = alignment == Alignment.TopStart || alignment == Alignment.TopCenter || alignment == Alignment.TopEnd,
     ) {
-        GlassCard(
-            modifier = modifier
-                .width(width)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    this.alpha = alpha
-                    transformOrigin = TransformOrigin(0.35f, 0.9f)
-                },
-            surface = GlassSurface.Frosted,
-            frostAmount = 0.86f,
-            tintColor = tint,
-            cornerRadius = 32.dp,
-            isFloating = true,
-            contentPadding = PaddingValues(20.dp),
+        // Keep the rounded ends clear even when the body needs to scroll above the IME.
+        Column(
+            Modifier.fillMaxWidth().arrive(0)
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 20.dp)
+                .verticalScroll(rememberScrollState()),
         ) {
             if (title != null || description != null) {
                 Column(
@@ -214,11 +182,10 @@ fun GlassPopoverAction(
     ) {
         when {
             leadingContent != null -> leadingContent()
-            icon != null -> Image(
+            icon != null -> GlassIconImage(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                colorFilter = ColorFilter.tint(fg),
             )
         }
         BasicText(

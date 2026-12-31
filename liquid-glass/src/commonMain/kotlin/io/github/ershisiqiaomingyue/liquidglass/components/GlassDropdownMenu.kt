@@ -1,13 +1,6 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -16,26 +9,22 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -44,9 +33,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassPopup
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
@@ -77,28 +67,37 @@ fun GlassDropdownMenu(
     items: List<GlassMenuItem>,
     modifier: Modifier = Modifier,
     menuWidth: Dp = 220.dp,
-    offset: IntOffset = IntOffset(0, 12),
+    offset: IntOffset = with(LocalDensity.current) { IntOffset(0, 12.dp.roundToPx()) },
+) {
+    PopupMenuItems(expanded, onDismissRequest, items, modifier, menuWidth, offset, grow = false)
+}
+
+/** An in-place menu. Unlike the detached dropdown this grows from the trigger bounds. */
+@Composable
+fun GlassMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    items: List<GlassMenuItem>,
+    modifier: Modifier = Modifier,
+    menuWidth: Dp = 220.dp,
+) {
+    PopupMenuItems(expanded, onDismissRequest, items, modifier, menuWidth, IntOffset.Zero, grow = true)
+}
+
+@Composable
+private fun PopupMenuItems(
+    expanded: Boolean, onDismissRequest: () -> Unit, items: List<GlassMenuItem>,
+    modifier: Modifier, menuWidth: Dp, offset: IntOffset, grow: Boolean,
 ) {
     val colors = GlassTheme.colors
-    if (!expanded) return
-
-    Popup(
-        alignment = Alignment.TopStart,
-        offset = offset,
-        onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true),
+    val gap = with(LocalDensity.current) { offset.y.toDp().coerceAtLeast(0.dp) }
+    GlassPopup(
+        expanded, onDismissRequest, menuWidth, modifier,
+        gap = gap, xOffset = offset.x, radius = 22.dp, maxHeight = 380.dp, grow = grow,
     ) {
-        val alpha by animateFloatAsState(1f, GlassSprings.popup(), label = "menuAlpha")
-        GlassCard(
-            modifier = modifier
-                .width(menuWidth)
-                .alpha(alpha),
-            surface = GlassSurface.Frosted,
-            cornerRadius = 22.dp,
-            isFloating = true,
-            contentPadding = PaddingValues(6.dp),
-        ) {
-            items.forEach { item ->
+        val reveal = this
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(6.dp)) {
+            items.forEachIndexed { index, item ->
                 val fg = when {
                     !item.enabled -> colors.textSubtle
                     item.destructive -> colors.danger
@@ -117,7 +116,7 @@ fun GlassDropdownMenu(
                     label = "menuItemBg",
                 )
                 Row(
-                    modifier = Modifier
+                    modifier = with(reveal) { Modifier.arrive(index) }
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(15.dp))
                         .background(rowBg, RoundedCornerShape(15.dp))
@@ -126,7 +125,7 @@ fun GlassDropdownMenu(
                         .clickable(
                             interactionSource = itemInteraction,
                             indication = null,
-                            enabled = item.enabled,
+                            enabled = expanded && item.enabled,
                         ) {
                             item.onClick()
                             onDismissRequest()
@@ -136,15 +135,15 @@ fun GlassDropdownMenu(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (item.icon != null) {
-                            Image(
+                            GlassIconImage(
                                 imageVector = item.icon,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
-                                colorFilter = ColorFilter.tint(fg),
                             )
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -178,18 +177,17 @@ fun GlassDropdownMenu(
                             item.trailingContent()
                         }
                         if (item.checked == true) {
-                            Image(
-                                imageVector = GlassIcons.Check,
+                            GlassIconImage(
+                                imageVector = GlassTheme.icons.check,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
-                                colorFilter = ColorFilter.tint(colors.accent),
                             )
                         }
                     }
                 }
                 if (item.dividerAfter) {
                     Box(
-                        modifier = Modifier
+                        modifier = with(reveal) { Modifier.arrive(index) }
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                             .fillMaxWidth()
                             .height(0.75.dp)
@@ -221,39 +219,23 @@ fun GlassOptionsMenu(
             text = label,
             leadingContent = leadingContent ?: leadingIcon?.let {
                 {
-                    Image(
+                    GlassIconImage(
                         imageVector = it,
                         contentDescription = null,
                         modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(GlassTheme.colors.text),
                     )
                 }
             },
-            icon = GlassIcons.ChevronDown,
+            icon = GlassTheme.icons.expand,
             iconPosition = GlassIconPosition.End,
             size = size,
             surface = surface,
             onClick = { onExpandedChange(!expanded) },
         )
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(GlassSprings.popup()) + scaleIn(
-                GlassSprings.popup(),
-                initialScale = 0.88f,
-                transformOrigin = TransformOrigin(0.2f, 0f),
-            ),
-            exit = fadeOut(GlassSprings.popup()) + scaleOut(
-                GlassSprings.popup(),
-                targetScale = 0.90f,
-                transformOrigin = TransformOrigin(0.2f, 0f),
-            ),
-        ) {
-            GlassDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { onExpandedChange(false) },
-                items = items,
-                offset = IntOffset(0, 128),
-            )
-        }
+        GlassDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            items = items,
+        )
     }
 }

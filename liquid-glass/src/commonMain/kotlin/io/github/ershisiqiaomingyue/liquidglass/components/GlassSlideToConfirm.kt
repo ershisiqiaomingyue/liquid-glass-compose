@@ -1,18 +1,12 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -33,18 +27,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -55,14 +46,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
+import io.github.ershisiqiaomingyue.liquidglass.core.glassShimmer
 import io.github.ershisiqiaomingyue.liquidglass.core.liquidGlass
-import kotlin.math.roundToInt
 
 enum class GlassSlideState { Idle, Pending, Success }
 
@@ -79,13 +69,14 @@ fun GlassSlideToConfirm(
     state: GlassSlideState = GlassSlideState.Idle,
     pendingText: String = "Working…",
     successText: String = "Confirmed",
-    thumbIcon: ImageVector = GlassIcons.StopSquare,
+    thumbIcon: ImageVector = GlassTheme.icons.stop,
     thumbContent: (@Composable (GlassSlideState) -> Unit)? = null,
     size: GlassSize = GlassSize.Lg,
     surface: GlassSurface = GlassTheme.surface,
     fillColor: Color = GlassTheme.colors.accentVibrant,
     trackColor: Color? = null,
     enabled: Boolean = true,
+    shimmer: Boolean = true,
 ) {
     val colors = GlassTheme.colors
     val density = LocalDensity.current
@@ -119,17 +110,6 @@ fun GlassSlideToConfirm(
         },
         animationSpec = GlassSprings.wobbleX(),
         label = "slideThumbScale",
-    )
-
-    val shimmerTransition = rememberInfiniteTransition(label = "slideShimmer")
-    val shimmerX by shimmerTransition.animateFloat(
-        initialValue = -0.4f,
-        targetValue = 1.4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "slideShimmerX",
     )
 
     val resolvedTrack = trackColor ?: if (colors.isDark) Color(0xFF26272C) else Color(0xFFDCDDDF)
@@ -191,19 +171,11 @@ fun GlassSlideToConfirm(
                     letterSpacing = (-0.2).sp,
                 )
                 if (st == GlassSlideState.Idle) {
-                    val brush = Brush.linearGradient(
-                        colors = listOf(
-                            colors.textMuted.copy(alpha = 0.65f),
-                            colors.text,
-                            colors.textMuted.copy(alpha = 0.65f),
-                        ),
-                        start = Offset(shimmerX * 360f - 80f, 0f),
-                        end = Offset(shimmerX * 360f + 80f, 0f),
-                    )
                     BasicText(
                         text = lbl,
-                        style = textStyle.copy(brush = brush),
-                        modifier = Modifier.alpha((1f - progress * 1.4f).coerceIn(0f, 1f)),
+                        style = textStyle,
+                        modifier = Modifier.alpha((1f - progress * 1.4f).coerceIn(0f, 1f))
+                            .glassShimmer(enabled && shimmer && !isDragging, colors.text, textOnly = true),
                     )
                 } else {
                     BasicText(text = lbl, style = textStyle.copy(color = Color.White, fontWeight = FontWeight.SemiBold))
@@ -266,24 +238,20 @@ fun GlassSlideToConfirm(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            val iconTint = when (state) {
-                GlassSlideState.Success -> Color.White
-                GlassSlideState.Pending -> fillColor
-                GlassSlideState.Idle -> Color(0xFF1D1D1F)
-            }
             val icon = when (state) {
-                GlassSlideState.Success -> GlassIcons.Check
-                GlassSlideState.Pending -> GlassIcons.Clock
+                GlassSlideState.Success -> GlassTheme.icons.check
+                GlassSlideState.Pending -> GlassTheme.icons.pending
                 GlassSlideState.Idle -> thumbIcon
             }
             if (thumbContent != null) {
                 thumbContent(state)
             } else {
-                Image(
+                GlassIconImage(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(if (size >= GlassSize.Lg) 20.dp else 16.dp),
-                    colorFilter = ColorFilter.tint(iconTint),
+                    onSolid = state == GlassSlideState.Success,
+                    darkBackground = false,
                 )
             }
         }

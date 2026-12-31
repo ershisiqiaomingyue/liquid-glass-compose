@@ -1,4 +1,4 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,11 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
@@ -73,6 +73,7 @@ fun GlassButton(
 ) {
     val colors = GlassTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
+    val iconPulse = rememberGlassIconPulse(icon)
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
 
@@ -125,7 +126,10 @@ fun GlassButton(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    iconPulse?.play()
+                    onClick()
+                },
             )
             .padding(pad),
         contentAlignment = Alignment.Center,
@@ -140,11 +144,12 @@ fun GlassButton(
                 if (leadingContent != null) {
                     leadingContent()
                 } else if (icon != null && (iconOnly || iconPosition == GlassIconPosition.Start)) {
-                    Image(
+                    GlassIconImage(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(resolvedContent),
+                        animationKey = iconPulse?.key,
+                        onSolid = resolvedContent == Color.White,
                     )
                 }
                 if (!iconOnly && text != null) {
@@ -161,7 +166,8 @@ fun GlassButton(
                             style = GlassTheme.typography.label.copy(
                                 color = resolvedContent,
                                 fontSize = size.fontSize,
-                                fontWeight = if (material == GlassMaterial.Tinted) FontWeight.SemiBold else FontWeight.Medium,
+                                fontWeight = if (material == GlassMaterial.Tinted || size == GlassSize.Xl)
+                                    FontWeight.SemiBold else FontWeight.Medium,
                             ),
                         )
                     }
@@ -169,11 +175,12 @@ fun GlassButton(
                 if (trailingContent != null) {
                     trailingContent()
                 } else if (icon != null && !iconOnly && iconPosition == GlassIconPosition.End) {
-                    Image(
+                    GlassIconImage(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(resolvedContent),
+                        animationKey = iconPulse?.key,
+                        onSolid = resolvedContent == Color.White,
                     )
                 }
             }
@@ -186,7 +193,7 @@ fun GlassButton(
  */
 @Composable
 fun GlassIconButton(
-    icon: ImageVector,
+    icon: ImageVector? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     material: GlassMaterial = GlassMaterial.Clear,
@@ -195,11 +202,17 @@ fun GlassIconButton(
     tintColor: Color? = null,
     contentColor: Color? = null,
     enabled: Boolean = true,
+    contentDescription: String? = null,
+    iconContent: (@Composable () -> Unit)? = null,
 ) {
+    require(icon != null || iconContent != null) { "Provide an icon or iconContent" }
     GlassButton(
         onClick = onClick,
-        modifier = modifier.width(size.height),
-        icon = icon,
+        modifier = modifier.width(size.height).semantics {
+            contentDescription?.let { this.contentDescription = it }
+        },
+        icon = if (iconContent == null) icon else null,
+        leadingContent = iconContent,
         material = material,
         surface = surface,
         size = size,

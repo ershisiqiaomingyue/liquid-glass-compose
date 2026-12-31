@@ -1,4 +1,4 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -28,23 +27,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
@@ -81,6 +79,8 @@ fun GlassSearch(
     results: List<GlassSearchLayerItem> = emptyList(),
     onResultClick: ((GlassSearchLayerItem) -> Unit)? = null,
     surface: GlassSurface = GlassTheme.surface,
+    leadingIcon: ImageVector? = GlassTheme.icons.search,
+    trailingIcon: ImageVector? = null,
 ) {
     val colors = GlassTheme.colors
     var focused by remember { mutableStateOf(false) }
@@ -115,18 +115,7 @@ fun GlassSearch(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (leadingContent != null) {
-                    Box(contentAlignment = Alignment.Center) {
-                        leadingContent()
-                    }
-                } else {
-                    Image(
-                        imageVector = GlassIcons.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(colors.textMuted),
-                    )
-                }
+                GlassIconSlot(leadingIcon, size, leadingContent)
 
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
@@ -183,20 +172,15 @@ fun GlassSearch(
                             ) { onQueryChange("") },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Image(
-                            imageVector = GlassIcons.Close,
+                        GlassIconImage(
+                            imageVector = GlassTheme.icons.clear,
                             contentDescription = "Clear search",
                             modifier = Modifier.size(12.dp),
-                            colorFilter = ColorFilter.tint(if (clearHovered) colors.text else colors.textMuted),
                         )
                     }
                 }
 
-                if (trailingContent != null) {
-                    Box(contentAlignment = Alignment.Center) {
-                        trailingContent()
-                    }
-                }
+                GlassIconSlot(trailingIcon, size, trailingContent)
             }
         }
 

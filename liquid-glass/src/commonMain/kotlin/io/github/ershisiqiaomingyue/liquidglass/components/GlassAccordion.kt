@@ -1,4 +1,4 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -7,7 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,20 +20,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
@@ -139,11 +136,10 @@ fun GlassAccordion(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (item.leadingIcon != null) {
-                        Image(
+                        GlassIconImage(
                             imageVector = item.leadingIcon,
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
-                            colorFilter = ColorFilter.tint(if (expanded) colors.accent else colors.textMuted),
                         )
                     }
                     Column(
@@ -174,13 +170,12 @@ fun GlassAccordion(
                             size = GlassBadgeSize.Sm,
                         )
                     }
-                    Image(
-                        imageVector = GlassIcons.ChevronDown,
+                    GlassIconImage(
+                        imageVector = GlassTheme.icons.expand,
                         contentDescription = null,
                         modifier = Modifier
                             .size(16.dp)
                             .rotate(rot),
-                        colorFilter = ColorFilter.tint(colors.textMuted),
                     )
                 }
 

@@ -58,6 +58,16 @@ fun Modifier.liquidGlass(
 ): Modifier {
     val colors = GlassTheme.colors
     val isDark = colors.isDark
+    if (backdrop == null && LocalUniformGlass.current && surface == GlassSurface.Hybrid && shape !is PanelShape) {
+        return uniformGlass(shape, material, tintColor, isFloating, isPressed, isHovered, borderAlphaMultiplier)
+    }
+    val rendering = GlassTheme.rendering
+    if (rendering == GlassRendering.Refraction && backdrop != null) {
+        return glassRenderer(
+            shape, surface, material, tintColor, frostAmount, isFloating, isPressed,
+            isHovered, backdrop, customBlur, borderAlphaMultiplier.coerceAtLeast(0f),
+        )
+    }
     val density = LocalDensity.current
 
     val hoverAmount by animateFloatAsState(
@@ -66,7 +76,7 @@ fun Modifier.liquidGlass(
         label = "glassHoverAmount",
     )
 
-    if (backdrop == null) {
+    if (backdrop == null || rendering == GlassRendering.Basic) {
         return this.liquidGlassFallback(
             shape = shape,
             colors = colors,
@@ -126,7 +136,8 @@ fun Modifier.liquidGlass(
     }
 
     val overlayColor = when {
-        material == GlassMaterial.Tinted && tintColor != null -> tintColor
+        material == GlassMaterial.Tinted && tintColor != null ->
+            tintColor.copy(alpha = (tintColor.alpha * 0.86f).coerceIn(0.68f, 0.90f))
         tintColor != null -> tintColor
         surface == GlassSurface.Clear -> if (isDark) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.08f)
         surface == GlassSurface.Liquid -> if (isDark) Color(0xFF1A1B20).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.34f)
@@ -250,11 +261,13 @@ fun Modifier.liquidGlass(
                     drawRect(hoverTintOverlay)
                 }
                 if (material == GlassMaterial.Tinted) {
+                    // Luminous iOS 26 liquid-glass pill gloss: crisp top specular + soft bottom rim light
                     drawRect(
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.22f + 0.08f * hoverAmount), Color.Transparent),
-                            startY = 0f,
-                            endY = size.height * 0.55f,
+                            0.0f to Color.White.copy(alpha = 0.34f + 0.08f * hoverAmount),
+                            0.46f to Color.White.copy(alpha = 0.04f),
+                            0.80f to Color.Transparent,
+                            1.0f to Color.White.copy(alpha = 0.10f),
                         ),
                     )
                 } else {

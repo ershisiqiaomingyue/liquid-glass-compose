@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,13 +115,14 @@ import io.github.ershisiqiaomingyue.liquidglass.core.glassGridBackground
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/**
- * Compatibility alias so existing callers continue to work.
- */
+/** The public gallery opens the same single page as the Android preview. */
 @Composable
 fun LiquidGlassGalleryScreen(
     modifier: Modifier = Modifier,
-) = LiquidGlassDebugScreen(modifier = modifier)
+) {
+    var dark by rememberSaveable { mutableStateOf(true) }
+    GlassReferenceScreen(dark, { dark = !dark }, modifier)
+}
 
 /**
  * Ark Component Debug Page — 1:1 interactive showcase reproducing all 7 Liquid Glass UI

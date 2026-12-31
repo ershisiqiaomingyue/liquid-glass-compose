@@ -4,8 +4,11 @@
 
 1. **Liquid Glass UI (Web/React)** — https://github.com/bilalgursen/liquid-glass
    - License: MIT
-   - Role: Design language inspiration, surface taxonomy (`hybrid`, `liquid`, `frosted`, `clear`),
-     row-height scale, colour tokens, and spring physics constants.
+   - Ported from revision 64e81488d06060c6e5d3a4625a25d8fcf31afc0b.
+   - Role: Material profiles, signed-distance fields, refraction, lens optics, gesture physics
+     and popup motion adapted from engine.ts, glass-surface, glass-lens and glass-popup.
+   - Copyright (c) 2026 Bilal Abdullah Gürşen. The full MIT notice is in
+     liquid-glass/src/commonMain/resources/META-INF/LICENSE-liquid-glass-web.txt.
 
 2. **Backdrop (Compose Multiplatform)** — https://github.com/Kyant0/AndroidLiquidGlass (`io.github.kyant0:backdrop`)
    - License: Apache License 2.0

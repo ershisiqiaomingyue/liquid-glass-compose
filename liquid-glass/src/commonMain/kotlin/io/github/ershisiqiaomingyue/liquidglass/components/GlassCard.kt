@@ -27,6 +27,8 @@ import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassOpticsSpec
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSurface
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
+import io.github.ershisiqiaomingyue.liquidglass.core.PanelShape
+import io.github.ershisiqiaomingyue.liquidglass.core.GlassRendering
 import io.github.ershisiqiaomingyue.liquidglass.core.liquidGlass
 import kotlin.math.cos
 import kotlin.math.sin
@@ -88,7 +90,7 @@ fun GlassCard(
         Column(
             modifier = modifier
                 .liquidGlass(
-                    shape = shape,
+                    shape = if (GlassTheme.rendering == GlassRendering.Refraction) PanelShape(shape) else shape,
                     surface = surface,
                     material = material,
                     tintColor = tintColor,
@@ -101,7 +103,7 @@ fun GlassCard(
         return
     }
 
-    val phase = if (animateGlow) {
+    val phase = if (animateGlow && GlassTheme.rendering != GlassRendering.Basic) {
         val infinite = rememberInfiniteTransition(label = "cardAurora")
         val animated by infinite.animateFloat(
             initialValue = 0f,

@@ -117,11 +117,15 @@ private fun ReelColumn(
     modifier: Modifier = Modifier,
 ) {
     val colors = GlassTheme.colors
-    val listState = rememberLazyListState()
+    // A reel placed in a lazy parent can leave and re-enter composition repeatedly.
+    // Its initial position already represents the selection, so only animate changes.
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(selectedIndex) {
-        listState.animateScrollToItem(selectedIndex)
+        if (listState.firstVisibleItemIndex != selectedIndex || listState.firstVisibleItemScrollOffset != 0) {
+            listState.animateScrollToItem(selectedIndex)
+        }
     }
 
     LazyColumn(
@@ -130,7 +134,7 @@ private fun ReelColumn(
         contentPadding = PaddingValues(vertical = 52.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        itemsIndexed(items) { index, value ->
+        itemsIndexed(items, key = { _, value -> value }) { index, value ->
             val distance = abs(index - selectedIndex)
             val rowInteraction = remember(index) { MutableInteractionSource() }
             val rowHovered by rowInteraction.collectIsHoveredAsState()
@@ -160,7 +164,7 @@ private fun ReelColumn(
                         indication = null,
                     ) {
                         onSelect(index)
-                        scope.launch { listState.animateScrollToItem(index) }
+                        if (index == selectedIndex) scope.launch { listState.animateScrollToItem(index) }
                     }
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center,

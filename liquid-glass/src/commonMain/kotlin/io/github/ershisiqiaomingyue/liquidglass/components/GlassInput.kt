@@ -1,6 +1,7 @@
-﻿package io.github.ershisiqiaomingyue.liquidglass.components
+package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,7 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,26 +30,28 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.ershisiqiaomingyue.liquidglass.core.GlassIcons
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassMaterial
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
@@ -83,15 +86,32 @@ fun GlassInput(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    focusRequester: FocusRequester? = null,
+    trailingIcon: ImageVector? = null,
 ) {
     val colors = GlassTheme.colors
     var focused by remember { mutableStateOf(false) }
     val fieldInteraction = remember { MutableInteractionSource() }
     val fieldHovered by fieldInteraction.collectIsHoveredAsState()
     val shakeOffset = remember { Animatable(0f) }
+    val resolvedFocusRequester = focusRequester ?: remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusBorderColor by animateColorAsState(
+        targetValue = when {
+            !errorText.isNullOrBlank() -> colors.danger.copy(alpha = 0.78f)
+            focused -> colors.accent.copy(alpha = 0.72f)
+            else -> Color.Transparent
+        },
+        animationSpec = GlassSprings.press(),
+        label = "glassInputFocusBorder",
+    )
 
     val startPad = if (leadingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
     val endPad = if (trailingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
+
+    LaunchedEffect(focused) {
+        if (focused) keyboardController?.show()
+    }
 
     LaunchedEffect(errorText) {
         if (!errorText.isNullOrBlank()) {
@@ -125,73 +145,67 @@ fun GlassInput(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                enabled = enabled,
+                singleLine = singleLine,
+                maxLines = maxLines,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+                visualTransformation = visualTransformation,
+                textStyle = GlassTheme.typography.body.copy(
+                    color = colors.text,
+                    fontSize = size.fontSize,
+                ),
+                cursorBrush = SolidColor(colors.accent),
                 modifier = Modifier
                     .weight(1f)
-                    .height(size.height)
-                    .hoverable(fieldInteraction, enabled = enabled)
-                    .liquidGlass(
-                        shape = CircleShape,
-                        surface = surface,
-                        material = GlassMaterial.Clear,
-                        isPressed = focused,
-                        isHovered = fieldHovered && enabled,
-                        borderAlphaMultiplier = if (!errorText.isNullOrBlank()) 1.6f else if (focused) 1.35f else 1f,
-                    )
-                    .padding(start = startPad, end = endPad),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (leadingContent != null) {
-                    Box(contentAlignment = Alignment.Center) {
-                        leadingContent()
-                    }
-                } else if (leadingIcon != null) {
-                    Image(
-                        imageVector = leadingIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(size.iconSize),
-                        colorFilter = ColorFilter.tint(if (focused) colors.accent else colors.textMuted),
-                    )
-                }
-
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty() && placeholder.isNotEmpty()) {
-                        BasicText(
-                            text = placeholder,
-                            maxLines = 1,
-                            style = GlassTheme.typography.body.copy(
-                                color = colors.textMuted,
-                                fontSize = size.fontSize,
-                            ),
-                        )
-                    }
-                    BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        enabled = enabled,
-                        singleLine = singleLine,
-                        maxLines = maxLines,
-                        keyboardOptions = keyboardOptions,
-                        keyboardActions = keyboardActions,
-                        visualTransformation = visualTransformation,
-                        textStyle = GlassTheme.typography.body.copy(
-                            color = colors.text,
-                            fontSize = size.fontSize,
-                        ),
-                        cursorBrush = SolidColor(colors.accent),
+                    .focusRequester(resolvedFocusRequester)
+                    .onFocusChanged { focused = it.isFocused },
+                decorationBox = { innerTextField ->
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .onFocusChanged { focused = it.isFocused },
-                    )
-                }
+                            .height(size.height)
+                            .hoverable(fieldInteraction, enabled = enabled)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                surface = surface,
+                                material = GlassMaterial.Clear,
+                                isPressed = false,
+                                isHovered = fieldHovered && enabled,
+                                borderAlphaMultiplier = if (!errorText.isNullOrBlank()) 1.4f else 1f,
+                            )
+                            .border(
+                                width = if (focused || !errorText.isNullOrBlank()) 1.35.dp else 0.dp,
+                                color = focusBorderColor,
+                                shape = CircleShape,
+                            )
+                            .padding(start = startPad, end = endPad),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GlassIconSlot(leadingIcon, size, leadingContent)
 
-                if (trailingContent != null) {
-                    Box(contentAlignment = Alignment.Center) {
-                        trailingContent()
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty() && placeholder.isNotEmpty()) {
+                                BasicText(
+                                    text = placeholder,
+                                    maxLines = 1,
+                                    style = GlassTheme.typography.body.copy(
+                                        color = colors.textMuted,
+                                        fontSize = size.fontSize,
+                                    ),
+                                )
+                            }
+                            innerTextField()
+                        }
+
+                        GlassIconSlot(trailingIcon, size, trailingContent)
                     }
-                }
-            }
+                },
+            )
 
             // Pinch-off clear droplet button
             AnimatedVisibility(
@@ -223,11 +237,10 @@ fun GlassInput(
                         ) { onValueChange("") },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(
-                        imageVector = GlassIcons.Close,
+                    GlassIconImage(
+                        imageVector = GlassTheme.icons.clear,
                         contentDescription = "Clear",
                         modifier = Modifier.size((size.iconSize * 0.9f).coerceAtLeast(13.dp)),
-                        colorFilter = ColorFilter.tint(if (clearHovered) colors.text else colors.textMuted),
                     )
                 }
             }
