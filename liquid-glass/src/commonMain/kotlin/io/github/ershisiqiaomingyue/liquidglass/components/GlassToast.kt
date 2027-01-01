@@ -7,7 +7,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -28,7 +26,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,14 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSize
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassSprings
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
 import io.github.ershisiqiaomingyue.liquidglass.core.LocalGlassMotionScale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Align this host at the bottom of a Box, above system bars, IME and any navigation. */
@@ -117,9 +112,9 @@ private fun MessageStack(
                 val dismiss = remember(state, id) { { state.dismiss(id) } }
                 val interaction = remember { MutableInteractionSource() }
                 val hovered by interaction.collectIsHoveredAsState()
-                var swipeX by remember { mutableFloatStateOf(0f) }
+                var sliding by remember { mutableStateOf(false) }
                 var touched by remember { mutableStateOf(false) }
-                val paused = hovered || touched || swipeX != 0f
+                val paused = hovered || touched || sliding
                 // No timer, ticker or drawing work for persistent prompts and active downloads.
                 val timer = remember(message.durationMs) {
                     message.durationMs.takeIf { it > 0L }?.let { GlassMessageTimer(it) }
@@ -133,8 +128,8 @@ private fun MessageStack(
                 }
                 Box(
                     modifier = Modifier.widthIn(max = maxWidth)
+                        .messageSwipe(onMoving = { sliding = it }, dismiss = dismiss)
                         .messageArrival(fromTop)
-                        .offset { IntOffset(swipeX.roundToInt(), 0) }
                         .hoverable(interaction)
                         .pointerInput(timer) {
                             if (timer == null) return@pointerInput
@@ -151,15 +146,6 @@ private fun MessageStack(
                         }
                         .semantics {
                             if (message.progress?.completed != false) liveRegion = LiveRegionMode.Polite
-                        }
-                        .pointerInput(id) {
-                            detectHorizontalDragGestures(
-                                onDragEnd = {
-                                    if (abs(swipeX) > 48.dp.toPx()) dismiss() else swipeX = 0f
-                                },
-                                onDragCancel = { swipeX = 0f },
-                                onHorizontalDrag = { _, amount -> swipeX += amount },
-                            )
                         },
                 ) {
                     CompositionLocalProvider(LocalToastTimer provides if (showTimer) timer else null) {

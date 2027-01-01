@@ -13,6 +13,12 @@
 
 状态用 `GlassToastKind.Info / Success / Warning / Error / Danger / Confirm`。`Danger` 表示即将执行的危险操作，`Error` 表示已经失败。优先用内置状态图标与计时器。`durationMs` 为正时自动关闭，悬停、按压或滑动暂停。小于等于零时等待手动关闭。把 `dismissLabel` 和操作文案接到项目的本地化资源。
 
+顶部、底部都用 Host 承载手势，左右短拖回弹，长拖和轻扫从同侧滑出。弹窗内预留横向绘制空间，避免在卡片边缘裁切。自定义关闭不能执行撤销或确认动作。
+
+进度胶囊根据内容调整宽度。需要在完成时只显示对勾与文案，传入 `GlassProgress(completed = true, showCompletedPercent = false)`。为保持自适应布局，优先设置 `widthIn(max = …)`。
+
+菜单、选择器和设置行可以通过 `LocalGlassMenuHighlight` 指定反馈基色。按下、悬停和选中使用基色的 80%、60% 和 45% 不透明度。危险项保留警示色。
+
 ## 一个任务沿用一条通知
 
 每个 `GlassNotifyState` 支持一个固定进度任务。`startProgress` 返回的 ID 贯穿任务。未知总量传 `null`，到达总量时最多显示 99%，业务确认成功后才调用 `completeProgress`。失败用 `failProgress`。不再追加新的成功提示或第二根进度条。

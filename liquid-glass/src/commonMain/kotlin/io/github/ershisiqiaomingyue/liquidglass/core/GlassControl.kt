@@ -67,7 +67,7 @@ internal fun GlassControl(
         val v = position.value.coerceIn(0f, 1f)
         scale(if (rtl) -1f else 1f, 1f) {
             if (check) {
-                drawMark(kind, height, v, track, accent)
+                drawWell(kind, height, v, track, accent)
             } else {
                 val start = Offset((size.width - width) * .5f, center.y - height * .5f)
                 val corner = CornerRadius(height * .5f)
@@ -94,6 +94,7 @@ internal fun GlassControl(
                 val corner = if (kind == ControlKind.Circle) .5f else .3f
                 drawRoundRect(palette.textMuted, center - Offset(h / 2, h / 2), Size(h, h),
                     CornerRadius(corner * h), style = Stroke(density))
+                drawMark(h, position.value.coerceIn(0f, 1f))
             } else {
                 val width = (size.width - 2 * room.roundToPx()).coerceAtLeast(1f)
                 val unit = h / unitHeight
@@ -115,6 +116,8 @@ internal fun GlassControl(
         // A stationary track must also redraw on lift and release, even when
         // the thumb position itself has not changed.
         if (press.value.isFinite() && position.value.isFinite()) drawContent()
+        // The lens must never resample the white tip of the tick into the outer rim.
+        if (check) drawMark(trackHeight.toPx(), position.value.coerceIn(0f, 1f))
     }.drawBackdrop(
         backdrop = scene, shape = { RectangleShape },
         highlight = null, shadow = null, innerShadow = null,
@@ -150,13 +153,16 @@ internal fun GlassControl(
     ))
 }
 
-private fun DrawScope.drawMark(kind: ControlKind, side: Float, value: Float, well: Color, accent: Color) {
+private fun DrawScope.drawWell(kind: ControlKind, side: Float, value: Float, well: Color, accent: Color) {
     val radius = CornerRadius(side * if (kind == ControlKind.Circle) .5f else .3f)
     val corner = center - Offset(side * .5f, side * .5f)
     val bounds = Size(side, side)
     drawRoundRect(well, corner, bounds, radius)
     if (value <= .001f) return
     drawRoundRect(accent, corner, bounds, radius, alpha = value)
+}
+
+private fun DrawScope.drawMark(side: Float, value: Float) {
     if (value <= .02f) return
     val a = center + Offset(-.27f, .02f) * side
     val b = center + Offset(-.08f, .2f) * side

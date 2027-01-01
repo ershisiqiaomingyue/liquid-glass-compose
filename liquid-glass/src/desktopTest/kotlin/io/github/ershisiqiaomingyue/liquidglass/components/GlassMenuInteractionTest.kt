@@ -30,6 +30,21 @@ import org.junit.Test
 
 @Suppress("DEPRECATION")
 class GlassMenuInteractionTest {
+    @Test fun navigationBasedFeedbackStaysBelowTheLensAndIgnoresCustomAccents() {
+        for (palette in listOf(GlassColors.Light, GlassColors.Dark)) {
+            val highlight = palette.tabHighlight
+            val pink = palette.copy(accent = Color.Magenta, accentVibrant = Color.Magenta)
+            val idle = pink.menuFill(true, false, false, false, false, highlight = highlight)
+            val hot = pink.menuFill(true, false, true, false, false, highlight = highlight)
+            val down = pink.menuFill(true, true, false, false, false, highlight = highlight)
+            assertEquals(Color.Transparent, idle)
+            assertTrue(hot.alpha > 0f && hot.alpha < down.alpha && down.alpha < highlight.alpha)
+            assertEquals(hot, palette.menuFill(true, false, true, false, false, highlight = highlight))
+            assertEquals(down.red, down.blue, .001f)
+            assertNotEquals(down, pink.menuFill(true, true, false, false, true, highlight = highlight))
+        }
+    }
+
     @Test fun tagsKeepReadableInkWithLightDarkAndCustomAccents() {
         for (scheme in listOf(GlassColors.Light, GlassColors.Dark)) {
             for (accent in listOf(Color.White, Color.Yellow, Color.Black, scheme.accentVibrant)) {

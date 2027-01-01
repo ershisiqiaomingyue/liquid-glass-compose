@@ -1,7 +1,6 @@
 package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,7 +9,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -96,15 +93,7 @@ fun GlassInput(
     val shakeOffset = remember { Animatable(0f) }
     val resolvedFocusRequester = focusRequester ?: remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val focusBorderColor by animateColorAsState(
-        targetValue = when {
-            !errorText.isNullOrBlank() -> colors.danger.copy(alpha = 0.78f)
-            focused -> colors.accent.copy(alpha = 0.72f)
-            else -> Color.Transparent
-        },
-        animationSpec = GlassSprings.press(),
-        label = "glassInputFocusBorder",
-    )
+    val fieldStyle = glassFieldStyle()
 
     val startPad = if (leadingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
     val endPad = if (trailingContent != null) 6.dp else (size.horizontalPadding * 0.78f).coerceAtLeast(12.dp)
@@ -158,7 +147,7 @@ fun GlassInput(
                     color = colors.text,
                     fontSize = size.fontSize,
                 ),
-                cursorBrush = SolidColor(colors.accent),
+                cursorBrush = SolidColor(fieldStyle.cursor),
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(resolvedFocusRequester)
@@ -177,11 +166,7 @@ fun GlassInput(
                                 isHovered = fieldHovered && enabled,
                                 borderAlphaMultiplier = if (!errorText.isNullOrBlank()) 1.4f else 1f,
                             )
-                            .border(
-                                width = if (focused || !errorText.isNullOrBlank()) 1.35.dp else 0.dp,
-                                color = focusBorderColor,
-                                shape = CircleShape,
-                            )
+                            .glassFieldFocus(focused, error = !errorText.isNullOrBlank(), style = fieldStyle)
                             .padding(start = startPad, end = endPad),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -194,7 +179,7 @@ fun GlassInput(
                                     text = placeholder,
                                     maxLines = 1,
                                     style = GlassTheme.typography.body.copy(
-                                        color = colors.textMuted,
+                                        color = fieldStyle.placeholder,
                                         fontSize = size.fontSize,
                                     ),
                                 )

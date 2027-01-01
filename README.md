@@ -131,6 +131,8 @@ Buttons, fields, selectors and messages share `GlassSize.Sm`, `Md`, `Lg` and `Xl
 
 `GlassInput`, `GlassSearch` and `GlassSelect` accept `leadingIcon` and `trailingIcon`. A composable slot takes precedence over an icon on the same side. Select keeps its disclosure arrow. Use `GlassIcon` for a decorative vector and `GlassIconButton` for actions. On a button, use `iconPosition`, the leading and trailing slots, or replace the entire row via `content`.
 
+`GlassInput` and `GlassSearch` share a neutral focus treatment. Provide `LocalGlassFieldStyle` to set the caret, placeholder, focus fill, rim color and width independently. Errors retain the danger color.
+
 ```kotlin
 GlassInput(
     value = message,
@@ -167,6 +169,10 @@ toast.confirm("Delete draft?", actionLabel = "Delete", dangerous = true) { delet
 ```
 
 These calls represent separate events. A confirmation waits for the labelled action. Closing, swiping or replacing the message cancels it. The default host removes the message before invoking the handler. Custom hosts can use `state.performAction(message.id)` to prevent duplicate actions.
+
+Both hosts follow horizontal gestures. Short pulls spring back. A longer pull or quick flick slides the message off the corresponding edge, including in right-to-left layouts. Allow space for that travel if the host lives inside a popup.
+
+Task capsules resize with their content. Use `GlassProgress(showCompletedPercent = false)` for a compact check and title on completion. Set `LocalGlassMenuHighlight` to the navigation highlight to soften press and hover states across menus, selects and lists. Destructive actions keep their warning color.
 
 Timed bottom messages show remaining time on the edge of the close button. Durations of at least 10 seconds include a numeric countdown. At 30 seconds or longer, both indicators update once per second. Hovering, holding or dragging pauses the timeout and preserves its balance. Set `durationMs = 0` to keep a message open. Top notifications omit the countdown.
 

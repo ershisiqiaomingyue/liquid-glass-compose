@@ -31,6 +31,8 @@ data class GlassProgress(
     val total: Long? = null,
     val completed: Boolean = false,
     val detail: String? = null,
+    /** Keep numeric completion by default. A compact confirmation may opt for just the check and title. */
+    val showCompletedPercent: Boolean = true,
 ) {
     val fraction: Float?
         get() = when {

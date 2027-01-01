@@ -83,6 +83,7 @@ fun GlassSearch(
     trailingIcon: ImageVector? = null,
 ) {
     val colors = GlassTheme.colors
+    val fieldStyle = glassFieldStyle()
     var focused by remember { mutableStateOf(false) }
     val fieldInteraction = remember { MutableInteractionSource() }
     val fieldHovered by fieldInteraction.collectIsHoveredAsState()
@@ -108,9 +109,10 @@ fun GlassSearch(
                         shape = CircleShape,
                         surface = surface,
                         material = GlassMaterial.Clear,
-                        isPressed = focused,
+                        isPressed = false,
                         isHovered = fieldHovered,
                     )
+                    .glassFieldFocus(focused, style = fieldStyle)
                     .padding(start = startPad, end = endPad),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -123,7 +125,7 @@ fun GlassSearch(
                             text = placeholder,
                             maxLines = 1,
                             style = GlassTheme.typography.body.copy(
-                                color = colors.textMuted,
+                                color = fieldStyle.placeholder,
                                 fontSize = size.fontSize,
                             ),
                         )
@@ -136,7 +138,7 @@ fun GlassSearch(
                             color = colors.text,
                             fontSize = size.fontSize,
                         ),
-                        cursorBrush = SolidColor(colors.accent),
+                        cursorBrush = SolidColor(fieldStyle.cursor),
                         modifier = Modifier
                             .fillMaxWidth()
                             .onFocusChanged { focused = it.isFocused },

@@ -147,7 +147,13 @@ GlassInput(
 )
 ```
 
+`GlassInput` 和 `GlassSearch` 共用 `GlassFieldStyle`。默认使用中性细边和随明暗切换的光标。通过 `LocalGlassFieldStyle` 可以分别覆盖光标、占位文字、聚焦底色、边线和宽度，错误提示保留危险色。
+
 ## 顶部通知和底部操作
+
+顶部和底部的 Host 都支持向左或向右滑动。短拖松手回到原位，超过阈值或快速轻扫后沿手势方向滑出。浮层要给退场留出足够宽度，避免被小窗口裁切。滑动关闭不会执行消息上的操作。
+
+进度胶囊随内容平滑调整宽度。默认保留完成百分比，设置 `GlassProgress(showCompletedPercent = false)` 可在完成后仅显示对勾和标题。为 `LocalGlassMenuHighlight` 提供导航栏选中底色，即可降低菜单、选择器和列表的反馈强度，危险项继续使用警示色。
 
 <p align="center">
   <img src="docs/images/notify-success.png" alt="成功" width="32%" />

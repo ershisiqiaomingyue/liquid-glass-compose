@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -31,11 +32,24 @@ import io.github.ershisiqiaomingyue.liquidglass.core.GlassColors
 import io.github.ershisiqiaomingyue.liquidglass.core.GlassTheme
 import io.github.ershisiqiaomingyue.liquidglass.core.LocalGlassMotionScale
 
+/** Optional neutral highlight shared by settings, selects, popovers and menus. */
+val LocalGlassMenuHighlight = staticCompositionLocalOf { Color.Unspecified }
+
 internal fun GlassColors.menuFill(
     enabled: Boolean, pressed: Boolean, hot: Boolean, selected: Boolean, destructive: Boolean,
     idle: Color = Color.Transparent,
+    highlight: Color = Color.Unspecified,
 ): Color {
     if (!enabled) return Color.Transparent
+    if (highlight != Color.Unspecified && !destructive) {
+        val strength = when {
+            pressed -> .80f
+            hot -> .60f
+            selected -> .45f
+            else -> return idle
+        }
+        return highlight.copy(alpha = highlight.alpha * strength)
+    }
     val tint = if (destructive) danger else if (isDark) accent else accentVibrant
     return when {
         pressed -> tint.copy(alpha = if (isDark) .30f else .18f)
@@ -69,7 +83,8 @@ fun Modifier.glassMenuFeedback(
     var touchFocus by remember(interactionSource) { mutableStateOf(false) }
     val down = touching || pressed
     val fill by animateColorAsState(
-        GlassTheme.colors.menuFill(enabled, down, hovering || (focused && !touchFocus), selected, destructive, idle),
+        GlassTheme.colors.menuFill(enabled, down, hovering || (focused && !touchFocus), selected, destructive,
+            idle, LocalGlassMenuHighlight.current),
         animationSpec = if (down || LocalGlassMotionScale.current <= 0f) snap() else tween(90),
         label = "menuFeedback",
     )

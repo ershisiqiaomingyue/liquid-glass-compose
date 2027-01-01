@@ -10,7 +10,7 @@
 | 单个状态标签 | 常驻标签用 `GlassTag("使用中", tone = GlassTagTone.Success, showDot = true)`，无点击行为，无流光，尺寸用 `GlassBadgeSize`。可选 `Neutral / Accent / Success / Warning / Danger`。左侧优先级为 `leadingContent`、`leadingIcon`、圆点，右侧使用 `trailingContent`。 |
 | 操作按钮 | `GlassButton(onClick = …, text = …)`。主按钮可设 `material = GlassMaterial.Tinted`。仅图标用 `GlassIconButton` 并提供 `contentDescription`。标题和工具栏可设 `framed = false` 隐去常驻外框，仍保留按压反馈，关闭按钮默认有框。同组操作用 `GlassButtonGroup` 与 `GlassButtonGroupItem`。 |
 | 异步或滑动操作 | `GlassActionButton` 传 `GlassActionState`，`GlassSlideToConfirm` 传 `GlassSlideState`，由业务结果驱动 `Idle / Pending / Success`。 |
-| 文本、搜索 | `GlassInput(value, onValueChange)` 提供 `errorText`、`keyboardOptions` 和 `visualTransformation`。`GlassSearch(query, onQueryChange)` 由调用方传入过滤后的 `results` 和 `onResultClick`。 |
+| 文本、搜索 | `GlassInput(value, onValueChange)` 提供 `errorText`、`keyboardOptions` 和 `visualTransformation`。`GlassSearch(query, onQueryChange)` 由调用方传入过滤后的 `results` 和 `onResultClick`。 用 `LocalGlassFieldStyle` 单独配置光标和聚焦边线。多行编辑器可在玻璃材质后调用 `glassFieldFocus`。 |
 | 单选下拉框 | `GlassSelect(options, selectedValue, onValueChange)` 用 `GlassSelectOption.value` 回传稳定键。设置列表建议用 `size = GlassSize.Md`，选项最小高度 40 dp。默认 Lg 为 48 dp，多行内容会撑高。`search` 是内置搜索的占位文字，默认 `null`。`optionContent` 可定制行。 |
 | 开关、勾选、数值、时间 | `GlassSwitch` 和 `GlassCheckbox` 用 `checked / onCheckedChange`。`GlassSlider` 使用 Float 和 `valueRange`。`GlassDateReel(hours, minutes, onTimeChange)` 选择时分。 |
 | 页内切换 | `GlassTabs(options = …)` 放字符串。带图标、徽标用 `items = List<GlassTabItem>`。两者都用 `selectedIndex / onSelectedIndexChange`。 |

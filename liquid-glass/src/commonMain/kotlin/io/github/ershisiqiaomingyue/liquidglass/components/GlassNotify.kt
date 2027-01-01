@@ -1,6 +1,7 @@
 package io.github.ershisiqiaomingyue.liquidglass.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -126,8 +127,12 @@ private fun MessageCard(
     val tone = messageTone(if (progress == null) kind else GlassToastKind.Info, colors.isDark)
     val pad = (size.horizontalPadding * .8f).coerceIn(12.dp, 20.dp)
     val start = if (progress == null && leadingContent == null && leadingIcon == null) 10.dp else pad
-    val fixedWidth = progress != null || description != null
-    val constrained = if (fixedWidth) Modifier.width(276.dp) else Modifier
+    val fixedWidth = description != null
+    val constrained = when {
+        fixedWidth -> Modifier.width(276.dp)
+        progress != null -> Modifier.widthIn(max = 320.dp)
+        else -> Modifier
+    }
     val progressInfo = if (progress == null) Modifier else {
         progress.fraction?.let { Modifier.progressSemantics(it) } ?: Modifier.progressSemantics()
     }
@@ -135,8 +140,12 @@ private fun MessageCard(
         modifier = modifier.then(constrained), tone = tone, multiline = description != null,
         padding = PaddingValues(start = start, end = if (onDismiss == null) pad else 4.dp),
     ) {
+        // Resize content inside the material so the rounded rim follows every frame.
+        val resize = if (progress != null && !fixedWidth) {
+            Modifier.animateContentSize(tween(210), alignment = Alignment.Center)
+        } else Modifier
         Row(
-            modifier = Modifier.heightIn(min = size.height).padding(vertical = if (description != null) 4.dp else 2.dp),
+            modifier = resize.heightIn(min = size.height).padding(vertical = if (description != null) 4.dp else 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(size.contentGap),
         ) {
@@ -158,7 +167,7 @@ private fun MessageCard(
                         if (leadingContent == null && leadingIcon == null) GlassTaskIndicator(progress.completed, size)
                         val percent = progress.percent
                         val detail = percent?.let { "${it}%" } ?: progress.detail
-                        if (detail != null) {
+                        if (detail != null && (!progress.completed || progress.showCompletedPercent)) {
                             // Reserve three tabular digits and the percent sign even at 1%.
                             val min = with(LocalDensity.current) { size.fontSize.toDp() * 2.65f }
                             BasicText(
@@ -171,7 +180,7 @@ private fun MessageCard(
                             )
                         }
                     }
-                    Box(Modifier.weight(1f, fill = progress != null)) {
+                    Box(Modifier.weight(1f, fill = false)) {
                         if (content != null) content() else BasicText(
                             title,
                             style = GlassTheme.typography.label.copy(
